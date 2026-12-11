@@ -1321,6 +1321,41 @@ class RealExportFixtureTests(unittest.TestCase):
                         self.assertEqual(assess_xml_quality(xml, found, family).confidence, "high")
 
 
+class FixtureAnonymizationTests(unittest.TestCase):
+    def _anonymize(self):
+        import importlib.util
+
+        script = Path(__file__).parent.parent / "scripts" / "capture_xctrace_fixtures.py"
+        spec = importlib.util.spec_from_file_location("capture_xctrace_fixtures", script)
+        assert spec is not None and spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.anonymize
+
+    def test_addresses_home_paths_and_raw_bytes_are_removed(self) -> None:
+        anonymize = self._anonymize()
+        xml = (
+            '<sockaddr id="1" fmt="2804:7f0:b342:a87e:5a:aeb9:e646:78a4.49266">1925193244 9126617985459881000 0</sockaddr>'
+            '<sockaddr ref="1"/><sockaddr id="2" fmt="192.168.15.4:443">566369820 0</sockaddr>'
+            '<sockaddr id="3" fmt="2804:7f0:b342:a87e:5a:aeb9:e646:78a4.80">1 2 3</sockaddr>'
+            '<sockaddr id="4" fmt="::.*">9 9</sockaddr><path>/Users/alice/Library/App</path>'
+        )
+
+        out = anonymize(xml)
+
+        for secret in ("2804:7f0", "192.168.15.4", "1925193244", "566369820", "alice"):
+            self.assertNotIn(secret, out)
+        self.assertIn('fmt="2001:db8::1.49266">0 0 0 0', out)
+        self.assertIn('fmt="2001:db8::1.80">', out)  # same address -> same replacement
+        self.assertIn('fmt="192.0.2.2:443">', out)
+        self.assertIn('fmt="::.*">0 0 0 0', out)
+        self.assertIn("/Users/user/Library/App", out)
+
+    def test_unknown_socket_format_is_refused_not_written(self) -> None:
+        with self.assertRaises(SystemExit):
+            self._anonymize()('<sockaddr id="1" fmt="host.example:443">1</sockaddr>')
+
+
 class XcodeAdapterSelectionTests(unittest.TestCase):
     def test_selects_adapter_by_detected_xctrace_version(self) -> None:
         cases = {
