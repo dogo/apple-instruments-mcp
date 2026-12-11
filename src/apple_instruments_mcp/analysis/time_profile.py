@@ -260,7 +260,7 @@ def build_time_profile_analysis(
     return TimeProfileAnalysis(
         total_duration_ms=round(total_ms),
         status=status,
-        hot_methods=all_methods[:15],
+        hot_methods=all_methods,
         summary=summary,
         recommendations=recommendations,
         user_methods=user_methods,
@@ -355,7 +355,7 @@ def format_time_profiler(analysis: TimeProfileAnalysis, bundle_id: str) -> str:
     if not analysis.hot_methods:
         lines.append("No hot methods found.")
     else:
-        for method in analysis.hot_methods:
+        for method in analysis.hot_methods[:15]:
             lines.extend(_format_method(method))
 
     lines.append("\n## Recommendations")

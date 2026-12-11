@@ -721,6 +721,42 @@ Old iPad (17.0) (DEAD-BEEF)
         self.assertIn("**Persistent delta:** +2MB (regression)", output)
         self.assertIn("**Live delta:** +2MB (regression)", output)
 
+    def test_comparisons_use_items_beyond_the_displayed_top_15(self) -> None:
+        # "mover" is rank #16 (40ms) in the baseline and moves into the top 15
+        # (45ms) in the candidate; the delta must be 40 -> 45, not 0 -> 45.
+        base = {f"m{i}": 41 + i for i in range(15)} | {"mover": 40}
+        cand = base | {"mover": 45}
+
+        def time_profile_xml(weights: dict[str, int]) -> str:
+            rows = "".join(
+                f'<row><weight>{w * 1_000_000}</weight><tagged-backtrace><backtrace>'
+                f'<frame name="{s}" addr="0x1"/></backtrace></tagged-backtrace></row>'
+                for s, w in weights.items()
+            )
+            return f"<trace-query-result><node>{rows}</node></trace-query-result>"
+
+        def allocations_xml(weights: dict[str, int]) -> str:
+            rows = "".join(
+                f'<row category="{s}" persistent-bytes="{w * 1_048_576}" total-bytes="{w * 1_048_576}"/>'
+                for s, w in weights.items()
+            )
+            return f"<trace-query-result><node>{rows}</node></trace-query-result>"
+
+        cpu = compare_time_profile_analyses(
+            parse_time_profiler(time_profile_xml(base)), parse_time_profiler(time_profile_xml(cand)), "app"
+        )
+        launch = compare_launch_analyses(
+            parse_app_launch(time_profile_xml(base), "app"), parse_app_launch(time_profile_xml(cand), "app"), "app"
+        )
+        mem = compare_allocation_analyses(
+            parse_allocations(allocations_xml(base)), parse_allocations(allocations_xml(cand)), "app"
+        )
+
+        self.assertIn("`mover`: 40ms -> 45ms", cpu)
+        self.assertIn("`mover`: 40ms -> 45ms", launch)
+        self.assertIn("`mover`: 40.00MB -> 45.00MB", mem)
+        self.assertLessEqual(format_time_profiler(parse_time_profiler(time_profile_xml(base)), "app").count("`m"), 15)
+
     def test_format_delta_zero_is_unchanged(self) -> None:
         from apple_instruments_mcp.analysis.severity import format_delta
 

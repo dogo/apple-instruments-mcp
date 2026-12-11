@@ -100,8 +100,6 @@ def parse_app_launch(
     for frame in sorted(frames, key=lambda candidate: candidate.self_ms, reverse=True):
         if frame.self_ms < 5:
             continue
-        if len(offenders) >= 15:
-            break
         phase = _classify_launch_phase(frame.symbol)
         offenders.append(
             LaunchOffender(
@@ -177,7 +175,7 @@ def format_launch(analysis: LaunchAnalysis, bundle_id: str) -> str:
     if not analysis.offenders:
         lines.append("No significant offenders.")
     else:
-        for offender in analysis.offenders:
+        for offender in analysis.offenders[:15]:
             icon = "🔴" if offender.severity == "critical" else "🟡" if offender.severity == "warning" else "🟢"
             lines.append(f"\n{icon} `{offender.symbol}` [{offender.phase}]")
             lines.append(f"   Self: **{offender.self_time_ms}ms** | Total: {offender.total_time_ms}ms | {offender.percent}%")

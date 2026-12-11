@@ -162,7 +162,7 @@ def parse_allocations(
         persistent_memory_mb=round(persistent_mb, 1),
         live_memory_mb=round(live_mb, 1),
         status=status,
-        top_allocations=categories[:15],
+        top_allocations=categories,
         summary=summary,
         recommendations=recommendations,
     )
@@ -178,7 +178,7 @@ def format_allocations(analysis: AllocationAnalysis, bundle_id: str) -> str:
     if not analysis.top_allocations:
         lines.append("No allocation data found.")
     else:
-        for category in analysis.top_allocations:
+        for category in analysis.top_allocations[:15]:
             icon = "🔴" if category.severity == "critical" else "🟡" if category.severity == "warning" else "🟢"
             live_mb = category.live_bytes / 1_048_576
             total_mb = category.total_bytes / 1_048_576
