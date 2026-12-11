@@ -2584,6 +2584,36 @@ class FormatTargetErrorRecordingWedgeTests(unittest.TestCase):
         self.assertIn("103 ms", output)
 
 
+class FindXctraceTargetSectionTests(unittest.TestCase):
+    LISTING = (
+        "== Devices ==\n"
+        "iPhone 15 Pro (18.0) (00008130-AAAAAAAAAAAA)\n"
+        "== Devices Offline ==\n"
+        "iPhone 15 (18.0) (00008120-BBBBBBBBBBBB)\n"
+        "== Simulators ==\n"
+        "Apple TV 4K (4th generation) Simulator (27.2) (7D122D88-005F-45BB-BDC0-831EA2626046)\n"
+    )
+
+    # Rules verified against `xctrace record --device` on Xcode 27.2: names match by
+    # case-insensitive substring, UDIDs must be exact, multiple name hits are ambiguous.
+    def test_ambiguous_name_does_not_pick_the_first_section(self) -> None:
+        from apple_instruments_mcp.analysis.xctrace import _find_xctrace_target_section
+
+        self.assertIsNone(_find_xctrace_target_section(self.LISTING, "iPhone 15"))  # also hits "iPhone 15 Pro"
+        self.assertIsNone(_find_xctrace_target_section(self.LISTING, "iPhone"))
+        self.assertEqual(_find_xctrace_target_section(self.LISTING, "iphone 15 pro"), "devices")
+
+    def test_unique_substring_and_exact_udid_match(self) -> None:
+        from apple_instruments_mcp.analysis.xctrace import _find_xctrace_target_section
+
+        self.assertEqual(_find_xctrace_target_section(self.LISTING, "00008120-bbbbbbbbbbbb"), "devices_offline")
+        self.assertIsNone(_find_xctrace_target_section(self.LISTING, "00008120"))  # partial UDID is not a match
+        self.assertEqual(_find_xctrace_target_section(self.LISTING, "Apple TV 4K"), "simulators")
+        self.assertEqual(
+            _find_xctrace_target_section(self.LISTING, "Apple TV 4K (4th generation) Simulator"), "simulators"
+        )
+
+
 class CountXctraceListingItemsTests(unittest.TestCase):
     def test_counts_data_lines_only(self) -> None:
         from apple_instruments_mcp.analysis.xctrace import count_xctrace_listing_items

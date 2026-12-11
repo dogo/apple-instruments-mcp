@@ -143,13 +143,18 @@ def _find_xctrace_target_section(output: str, device_id: str) -> str | None:
     call a paired device available while xctrace still places it under
     ``Devices Offline`` and cannot record from it.
     """
+    # Mirror `xctrace --device`: an exact UDID, or a case-insensitive name
+    # substring that must be unique (xctrace rejects ambiguous names).
     target_id = device_id.casefold()
+    name_matches: list[str] = []
     for section, items in parse_xctrace_listing(output).items():
         for item in items:
-            item_id = item.get("id", "").casefold()
-            if item_id == target_id or target_id in item.get("name", "").casefold():
+            if item.get("id", "").casefold() == target_id:
                 return section
-    return None
+            name = re.sub(r"(\s*\([^()]*\))+$", "", item.get("name", ""))
+            if target_id in name.casefold():
+                name_matches.append(section)
+    return name_matches[0] if len(name_matches) == 1 else None
 
 
 def list_as_json(output: str) -> str:
