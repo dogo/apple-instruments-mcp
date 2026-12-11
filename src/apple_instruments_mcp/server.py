@@ -44,6 +44,7 @@ from apple_instruments_mcp.analysis import (
     run_command,
     run_preset_analysis,
     symbolicated_time_profile_analysis,
+    xcode,
 )
 from apple_instruments_mcp.analysis import (
     list_devices as xctrace_list_devices,
@@ -338,6 +339,13 @@ async def doctor_report() -> str:
     except Exception as exc:
         problems.append(f"`xctrace version` failed: {exc}")
 
+    toolchain = xcode.detected_toolchain()
+    facts["xctrace_adapter"] = f"{toolchain.adapter.name} ({'tested' if toolchain.tested else 'untested'})"
+    if toolchain.version is not None and not toolchain.tested:
+        warnings.append(
+            f"{toolchain.version_text} has no tested adapter; exports are parsed with {toolchain.adapter.name}."
+        )
+
     devices_output, finding = await _probe_xctrace_devices()
     if finding is not None:
         marker = "blocker" if finding.severity == "blocker" else "warning"
@@ -403,6 +411,7 @@ async def doctor_report() -> str:
     if facts:
         for key in (
             "xctrace_version",
+            "xctrace_adapter",
             "xctrace_path",
             "devices",
             "devices_online",

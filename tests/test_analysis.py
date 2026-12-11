@@ -3053,6 +3053,18 @@ class DoctorToolTests(unittest.TestCase):
         # The probe itself is the only devices listing.
         self.assertEqual(listings_called, {"devices": 1, "templates": 0, "instruments": 0})
 
+    def test_doctor_reports_the_export_adapter_and_warns_when_untested(self) -> None:
+        async def fake_run(*args, **kwargs):  # noqa: ARG001
+            return "xctrace version 28.1 (28A1)\n" if "version" in args else "/usr/bin/xctrace\n"
+
+        tested = self._run_doctor(run_command_side_effect=fake_run, probe_finding=None)
+        with use_toolchain(toolchain_for("xctrace version 28.1 (28A1)")):
+            untested = self._run_doctor(run_command_side_effect=fake_run, probe_finding=None)
+
+        self.assertIn("- **xctrace_adapter**: xcode26 (tested)", tested)
+        self.assertIn("- **xctrace_adapter**: xcode27 (untested)", untested)
+        self.assertIn("no tested adapter", untested)
+
     def test_doctor_lists_devices_once_and_reports_its_failure_once(self) -> None:
         from apple_instruments_mcp import server
 
