@@ -627,14 +627,15 @@ async def profile_process(
     profile_type: ProfileType = "time_profiler",
     process_name: ProcessName = None,
     pid: Pid = None,
+    device_id: DeviceId = None,
     time_limit_seconds: TimeLimitSeconds = 20,
     dry_run: DryRun = False,
     keep_trace: KeepTrace = False,
     output_dir: OutputDir = None,
 ) -> str:
-    """Profile a running process by process name or PID."""
+    """Profile a running process by process name or PID, on the host Mac or a simulator/device."""
     try:
-        target = RecordingTarget.build(process_name=process_name, pid=pid)
+        target = RecordingTarget.build(process_name=process_name, pid=pid, device_id=device_id)
     except ValueError as error:
         return f"Invalid target: {error}"
     return await run_profile(

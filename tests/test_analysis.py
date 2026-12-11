@@ -1592,6 +1592,15 @@ class RecordingTargetValidationTests(unittest.TestCase):
         self.assertIn("Invalid target:", both_targets)
         self.assertIn("Invalid target:", bad_args)
 
+    def test_profile_process_attaches_on_a_device(self) -> None:
+        from apple_instruments_mcp import server
+
+        output = asyncio.run(
+            server.profile_process(process_name="SpringBoard", device_id="SIM-123", dry_run=True)
+        )
+
+        self.assertIn("--device SIM-123 --attach SpringBoard", output)
+
     def test_tools_reject_inverted_thresholds_and_scope_before_work(self) -> None:
         from mcp.server.fastmcp.exceptions import ToolError
 
