@@ -577,6 +577,9 @@ async def profile_ios_app(
     bundle_id: Annotated[str, Field(description="App bundle ID, e.g. com.mycompany.myapp.")],
     device_id: Annotated[str, Field(description="Simulator UUID or physical device ID from list_devices.")],
     profile_type: ProfileType = "launch",
+    launch_args: Annotated[
+        str | None, Field(description="Optional shell-style arguments passed to the launched app.")
+    ] = None,
     time_limit_seconds: TimeLimitSeconds = 20,
     dry_run: DryRun = False,
     keep_trace: KeepTrace = False,
@@ -584,7 +587,7 @@ async def profile_ios_app(
 ) -> str:
     """Profile an iOS, iPadOS, tvOS, watchOS, or visionOS app by bundle ID on a simulator/device."""
     try:
-        target = RecordingTarget.build(bundle_id=bundle_id, device_id=device_id)
+        target = RecordingTarget.build(bundle_id=bundle_id, device_id=device_id, launch_args=launch_args)
     except ValueError as error:
         return f"Invalid target: {error}"
     return await run_profile(

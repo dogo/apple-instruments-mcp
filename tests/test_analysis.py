@@ -1622,6 +1622,17 @@ class RecordingTargetValidationTests(unittest.TestCase):
         self.assertIn("Invalid target:", both_targets)
         self.assertIn("Invalid target:", bad_args)
 
+    def test_profile_ios_app_passes_launch_args(self) -> None:
+        from apple_instruments_mcp import server
+
+        output = asyncio.run(
+            server.profile_ios_app(
+                bundle_id="com.example.app", device_id="SIM-123", launch_args="-UITests 1", dry_run=True
+            )
+        )
+
+        self.assertIn("--device SIM-123 --launch -- com.example.app -UITests 1", output)
+
     def test_profile_process_attaches_on_a_device(self) -> None:
         from apple_instruments_mcp import server
 
