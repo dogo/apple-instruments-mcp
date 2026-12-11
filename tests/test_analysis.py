@@ -422,6 +422,21 @@ Old iPad (17.0) (DEAD-BEEF)
         self.assertIn("Persistent memory (end of trace)", report)
         self.assertNotIn("Peak", report)
 
+    def test_peak_memory_mb_is_a_deprecated_alias_of_persistent_memory_mb(self) -> None:
+        import warnings
+
+        analysis = parse_allocations(
+            '<trace-query-result><node><row category="All Heap Allocations" persistent-bytes="104857600" total-bytes="1"/></node></trace-query-result>'
+        )
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            value = analysis.peak_memory_mb
+
+        self.assertEqual(value, analysis.persistent_memory_mb)
+        self.assertEqual(len(caught), 1)
+        self.assertIs(caught[0].category, DeprecationWarning)
+        self.assertIn("persistent_memory_mb", str(caught[0].message))
+
     def test_allocations_without_total_rows_use_live_and_say_so(self) -> None:
         xml = '<trace-query-result><node><row category="Foo" persistent-bytes="104857600" total-bytes="104857600"/></node></trace-query-result>'
 

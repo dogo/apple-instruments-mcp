@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -94,6 +95,17 @@ class AllocationAnalysis:
     top_allocations: list[AllocationCategory]
     summary: str
     recommendations: list[str]
+
+    @property
+    def peak_memory_mb(self) -> float:
+        """Deprecated since 1.3.0, removed in 2.0.0: the value was never a peak."""
+        warnings.warn(
+            "AllocationAnalysis.peak_memory_mb is deprecated; use persistent_memory_mb "
+            "(persistent memory at the end of the trace).",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.persistent_memory_mb
 
 
 @dataclass(frozen=True)
