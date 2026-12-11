@@ -2780,6 +2780,31 @@ class RunPresetAnalysisTests(unittest.TestCase):
             )
         return output, recorded
 
+    def test_preset_family_handles_non_utf8_bytes_in_export_xml(self) -> None:
+        from apple_instruments_mcp.analysis import orchestrator as orch_module
+
+        async def fake_record(template, target, time_limit_seconds, output_path, *, instruments=()):  # noqa: ARG001
+            output_path.mkdir(parents=True, exist_ok=True)
+
+        async def fake_export(trace_path, output_xml_path, *, xpath=None, toc=False):  # noqa: ARG001
+            output_xml_path.write_bytes(
+                b'<?xml version="1.0"?><trace-query-result><node>'
+                b'<row><weight>50000000</weight><tagged-backtrace><backtrace>'
+                b'<frame name="bad\xffsymbol"/>'
+                b'</backtrace></tagged-backtrace></row></node></trace-query-result>'
+            )
+
+        target = RecordingTarget.build(process_name="MyApp")
+        with (
+            mock.patch.object(orch_module, "record_trace", side_effect=fake_record),
+            mock.patch.object(orch_module, "export_xml", side_effect=fake_export),
+        ):
+            output = asyncio.run(orch_module.run_preset_analysis("cpu", target, 5))
+
+        self.assertNotIn("UnicodeDecodeError", output)
+        self.assertNotIn("codec can't decode", output)
+        self.assertIn("## CPU", output)
+
     def test_dry_run_lists_instruments_without_recording(self) -> None:
         from apple_instruments_mcp.analysis.orchestrator import run_preset_analysis
 

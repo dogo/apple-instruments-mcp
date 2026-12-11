@@ -287,14 +287,12 @@ async def _run_family(
             "**Status:** Inconclusive\n"
             f"{_error_bullet(f'xctrace export failed: {exc}')}"
         )
-    xml_content = xml_path.read_text(encoding="utf-8") if xml_path.exists() else ""
+    xml_content = xml_path.read_text(encoding="utf-8", errors="replace") if xml_path.exists() else ""
     if not family.evidence_checker(xml_content):
         return None
     analysis = family.parser(xml_content)
     body = family.formatter(analysis, target_label)
-    quality = assess_xml_quality(
-        xml_content, family.evidence_checker(xml_content), family.parser_name
-    )
+    quality = assess_xml_quality(xml_content, True, family.parser_name)
     quality_text = format_quality(quality)
     section = f"## {family.section_title}\n\n{body}"
     if quality_text:
