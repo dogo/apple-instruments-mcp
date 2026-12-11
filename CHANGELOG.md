@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 - 2026-12-11
+
+- Fixed installs pulling `mcp` 2.x, where `mcp.server.fastmcp` no longer exists and the server failed to start (1.2.1 breaks on a fresh install). Dependencies are now bounded to `mcp>=1.0.0,<2` and `pydantic>=2.0.0,<3`.
+- Fixed Time Profiler and App Launch reading zero samples from Xcode 27 exports and reporting a healthy 0ms profile. Xcode 27 moved backtrace frames out of the `<backtrace>` wrapper; the export format depends on the Xcode that exports the trace, not the one that recorded it.
+- Added per-Xcode export-format adapters (`analysis/xcode/`). The server detects the active Xcode with `xcrun xcodebuild -version` (honoring `DEVELOPER_DIR`) and parses with the matching adapter; `doctor` shows it as `xctrace_adapter`. Xcode 26 and 27 are validated against real exports; other versions use the closest adapter and every report is marked low confidence.
+- Reports now say when an export has rows but none match the active adapter's format, instead of reporting empty data as healthy. Empty Time Profiler / App Launch / Network exports no longer count as evidence, and a Leaks export with zero leaks keeps its section in the `memory` preset.
+- Allocations reports persistent memory at the end of the trace instead of a "peak" that was never a peak, and no longer fabricates a value as live memory × 1.3. `AllocationAnalysis.peak_memory_mb` is deprecated in favor of `persistent_memory_mb` and will be removed in 2.0.0.
+- `profile_ios_app` on a simulator now launches the app by its `.app` path, so system apps (Settings, Safari) can be profiled; xctrace cannot resolve their bundle IDs on a simulator.
+- Added `launch_args` to `profile_ios_app`, `device_id` to `profile_process`, and `scope_start_ms`, `scope_end_ms`, `user_binaries` and `dsym_path` to `compare_cpu_traces`.
+- Trust finalized Time Profiler, App Launch and Network bundles (CoreSpace stores, `run.zip`) when xctrace exits non-zero, e.g. a `--launch` target that outlives `--time-limit`.
+- Added timeouts to `xctrace list` (15s) and `xctrace export` (120s), terminate child processes when a request is cancelled, and stop the recording watchdog from hanging on output lines over 64 KiB.
+- Expand `~` in `launch_path` before invoking xctrace, and stop rejecting PIDs on physical devices by checking them against the Mac's process table; simulator PIDs are still verified.
+- Invalid targets, malformed `launch_args`, inverted thresholds (e.g. `launch_good_ms` above `launch_critical_ms`) and inverted or negative scope windows now return a clear error before recording or exporting. Non-UTF-8 bytes in exports no longer abort an analysis.
+- Comparisons use the full method/offender/allocation lists instead of only the displayed top 15, and a zero delta is labeled "unchanged" instead of "improvement".
+- Main-thread sample gaps are reported but no longer downgrade Time Profiler status: Time Profiler only samples running threads, so a gap cannot distinguish an idle main thread from a blocked one.
+- Device names resolve like `xctrace --device` (unique, case-insensitive substring; exact UDID), so an ambiguous name no longer picks the wrong device section. `doctor` runs `xctrace list devices` once instead of twice.
+- Added `scripts/capture_xctrace_fixtures.py` and anonymized real export fixtures for Xcode 26.6 and 27.2; every parser runs against every captured Xcode. See "Supporting a new Xcode version" in the README.
+
 ## 1.2.1 - 2026-07-17
 
 - Mark analyses and comparisons as inconclusive when `xctrace export` fails instead of parsing missing or partial XML and potentially reporting false zero activity.
