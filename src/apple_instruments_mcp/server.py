@@ -449,15 +449,18 @@ async def profile_preset(
     keep_trace: KeepTrace = False,
     output_dir: OutputDir = None,
 ) -> str:
-    target = make_target(
-        bundle_id=bundle_id,
-        device_id=device_id,
-        launch_path=launch_path,
-        launch_args=launch_args,
-        process_name=process_name,
-        pid=pid,
-        all_processes=all_processes,
-    )
+    try:
+        target = make_target(
+            bundle_id=bundle_id,
+            device_id=device_id,
+            launch_path=launch_path,
+            launch_args=launch_args,
+            process_name=process_name,
+            pid=pid,
+            all_processes=all_processes,
+        )
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_preset_analysis(
         preset,
         target,
@@ -521,6 +524,7 @@ def build_xctrace_command(
     ] = None,
 ) -> str:
     """Build the exact `xcrun xctrace record ...` command for the given target without executing it."""
+    trace_path = Path(output_path) if output_path else Path("<output-path>") / "trace.trace"
     try:
         target = make_target(
             bundle_id=bundle_id,
@@ -531,11 +535,9 @@ def build_xctrace_command(
             pid=pid,
             all_processes=all_processes,
         )
+        command = format_command(build_record_command(template, target, time_limit_seconds, trace_path))
     except ValueError as error:
         return f"Invalid target: {error}"
-
-    trace_path = Path(output_path) if output_path else Path("<output-path>") / "trace.trace"
-    command = format_command(build_record_command(template, target, time_limit_seconds, trace_path))
 
     validation_errors = target.validate()
     sections = [
@@ -567,7 +569,10 @@ async def profile_ios_app(
     output_dir: OutputDir = None,
 ) -> str:
     """Profile an iOS, iPadOS, tvOS, watchOS, or visionOS app by bundle ID on a simulator/device."""
-    target = RecordingTarget.build(bundle_id=bundle_id, device_id=device_id)
+    try:
+        target = RecordingTarget.build(bundle_id=bundle_id, device_id=device_id)
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_profile(
         profile_type,
         target,
@@ -589,7 +594,10 @@ async def profile_mac_app(
     output_dir: OutputDir = None,
 ) -> str:
     """Profile a macOS app or executable by launching it."""
-    target = RecordingTarget.build(launch_path=launch_path, launch_args=launch_args)
+    try:
+        target = RecordingTarget.build(launch_path=launch_path, launch_args=launch_args)
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_profile(
         profile_type,
         target,
@@ -611,7 +619,10 @@ async def profile_process(
     output_dir: OutputDir = None,
 ) -> str:
     """Profile a running process by process name or PID."""
-    target = RecordingTarget.build(process_name=process_name, pid=pid)
+    try:
+        target = RecordingTarget.build(process_name=process_name, pid=pid)
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_profile(
         profile_type,
         target,
@@ -632,7 +643,10 @@ async def profile_all_processes(
     output_dir: OutputDir = None,
 ) -> str:
     """Profile all processes on the host or selected device when the template supports it."""
-    target = RecordingTarget.build(device_id=device_id, all_processes=True)
+    try:
+        target = RecordingTarget.build(device_id=device_id, all_processes=True)
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_profile(
         profile_type,
         target,
@@ -662,15 +676,18 @@ async def analyze_launch(
     offender_critical_ms: OffenderCriticalMs = 300,
 ) -> str:
     """Record an App Launch trace and report methods that hurt startup time."""
-    target = make_target(
-        bundle_id=bundle_id,
-        device_id=device_id,
-        launch_path=launch_path,
-        launch_args=launch_args,
-        process_name=process_name,
-        pid=pid,
-        all_processes=all_processes,
-    )
+    try:
+        target = make_target(
+            bundle_id=bundle_id,
+            device_id=device_id,
+            launch_path=launch_path,
+            launch_args=launch_args,
+            process_name=process_name,
+            pid=pid,
+            all_processes=all_processes,
+        )
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_analysis(
         "App Launch",
         target,
@@ -738,15 +755,18 @@ async def analyze_allocations(
     memory_cache_warning_mb: MemoryCacheWarningMb = 150,
 ) -> str:
     """Record an Allocations trace and report live memory and top allocation categories."""
-    target = make_target(
-        bundle_id=bundle_id,
-        device_id=device_id,
-        launch_path=launch_path,
-        launch_args=launch_args,
-        process_name=process_name,
-        pid=pid,
-        all_processes=all_processes,
-    )
+    try:
+        target = make_target(
+            bundle_id=bundle_id,
+            device_id=device_id,
+            launch_path=launch_path,
+            launch_args=launch_args,
+            process_name=process_name,
+            pid=pid,
+            all_processes=all_processes,
+        )
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_analysis(
         "Allocations",
         target,
@@ -807,15 +827,18 @@ async def analyze_leaks(
     leak_critical_count: LeakCriticalCount = 10,
 ) -> str:
     """Record a Leaks trace and report leaks with retain cycle hints when xctrace exports leak details."""
-    target = make_target(
-        bundle_id=bundle_id,
-        device_id=device_id,
-        launch_path=launch_path,
-        launch_args=launch_args,
-        process_name=process_name,
-        pid=pid,
-        all_processes=all_processes,
-    )
+    try:
+        target = make_target(
+            bundle_id=bundle_id,
+            device_id=device_id,
+            launch_path=launch_path,
+            launch_args=launch_args,
+            process_name=process_name,
+            pid=pid,
+            all_processes=all_processes,
+        )
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_analysis(
         "Leaks",
         target,
@@ -876,15 +899,18 @@ async def analyze_time_profiler(
     dsym_path: DsymPath = None,
 ) -> str:
     """Record a Time Profiler trace and report CPU hot methods."""
-    target = make_target(
-        bundle_id=bundle_id,
-        device_id=device_id,
-        launch_path=launch_path,
-        launch_args=launch_args,
-        process_name=process_name,
-        pid=pid,
-        all_processes=all_processes,
-    )
+    try:
+        target = make_target(
+            bundle_id=bundle_id,
+            device_id=device_id,
+            launch_path=launch_path,
+            launch_args=launch_args,
+            process_name=process_name,
+            pid=pid,
+            all_processes=all_processes,
+        )
+    except ValueError as error:
+        return f"Invalid target: {error}"
     binaries = _split_user_binaries(user_binaries)
     pipeline = (
         build_time_profile_symbolicated_pipeline(
@@ -1000,15 +1026,18 @@ async def analyze_network(
     transfer_warning_mb: TransferWarningMb = 5,
 ) -> str:
     """Record a Network trace and report slow requests and transfer sizes."""
-    target = make_target(
-        bundle_id=bundle_id,
-        device_id=device_id,
-        launch_path=launch_path,
-        launch_args=launch_args,
-        process_name=process_name,
-        pid=pid,
-        all_processes=all_processes,
-    )
+    try:
+        target = make_target(
+            bundle_id=bundle_id,
+            device_id=device_id,
+            launch_path=launch_path,
+            launch_args=launch_args,
+            process_name=process_name,
+            pid=pid,
+            all_processes=all_processes,
+        )
+    except ValueError as error:
+        return f"Invalid target: {error}"
     return await run_analysis(
         "Network",
         target,

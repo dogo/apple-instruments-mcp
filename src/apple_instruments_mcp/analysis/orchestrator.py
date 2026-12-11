@@ -171,7 +171,10 @@ async def run_analysis(
     base_dir = Path(os.path.expanduser(output_dir)) if output_dir else None
     if dry_run:
         trace_path = (base_dir / "trace.trace") if base_dir else Path("<temporary-directory>") / "trace.trace"
-        command = format_command(build_record_command(template, target, time_limit_seconds, trace_path))
+        try:
+            command = format_command(build_record_command(template, target, time_limit_seconds, trace_path))
+        except ValueError as error:
+            return f"Invalid target: {error}"
         return "\n".join(
             [
                 "# xctrace Dry Run",
@@ -230,7 +233,7 @@ async def run_analysis(
                     [result, *_artifact_lines(trace_path, (("XML export", xml_path),))]
                 )
             return result
-        xml_content = xml_path.read_text(encoding="utf-8") if xml_path.exists() else ""
+        xml_content = xml_path.read_text(encoding="utf-8", errors="replace") if xml_path.exists() else ""
         if async_pipeline is not None:
             result = await async_pipeline(xml_content)
         else:
@@ -320,11 +323,14 @@ async def run_preset_analysis(
     base_dir = Path(os.path.expanduser(output_dir)) if output_dir else None
     if dry_run:
         trace_path = (base_dir / "trace.trace") if base_dir else Path("<temporary-directory>") / "trace.trace"
-        command = format_command(
-            build_record_command(
-                None, target, time_limit_seconds, trace_path, instruments=instruments
+        try:
+            command = format_command(
+                build_record_command(
+                    None, target, time_limit_seconds, trace_path, instruments=instruments
+                )
             )
-        )
+        except ValueError as error:
+            return f"Invalid target: {error}"
         return "\n".join(
             [
                 "# xctrace Dry Run",
@@ -440,7 +446,7 @@ async def analyze_existing(
                 await export_xml(expanded_trace_path, xml_path, toc=True)
         except Exception as exc:
             return _format_export_failure(parser_name, str(exc))
-        xml_content = xml_path.read_text(encoding="utf-8") if xml_path.exists() else ""
+        xml_content = xml_path.read_text(encoding="utf-8", errors="replace") if xml_path.exists() else ""
         if async_pipeline is not None:
             result = await async_pipeline(xml_content)
         else:
@@ -556,8 +562,12 @@ async def compare_existing(
         if export_failures:
             return _format_comparison_export_failure(parser_name, export_failures)
 
-        baseline_xml = baseline_xml_path.read_text(encoding="utf-8") if baseline_xml_path.exists() else ""
-        candidate_xml = candidate_xml_path.read_text(encoding="utf-8") if candidate_xml_path.exists() else ""
+        baseline_xml = (
+            baseline_xml_path.read_text(encoding="utf-8", errors="replace") if baseline_xml_path.exists() else ""
+        )
+        candidate_xml = (
+            candidate_xml_path.read_text(encoding="utf-8", errors="replace") if candidate_xml_path.exists() else ""
+        )
         result = comparator(parser(baseline_xml), parser(candidate_xml))
 
         baseline_quality = assess_xml_quality(baseline_xml, evidence_checker(baseline_xml), f"baseline {parser_name}")

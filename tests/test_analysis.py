@@ -1468,6 +1468,71 @@ class RecordingTargetValidationTests(unittest.TestCase):
 
         self.assertEqual(target.validate(), [])
 
+    def test_validate_rejects_unclosed_quote_in_launch_args(self) -> None:
+        target = RecordingTarget.build(launch_path="/usr/bin/true", launch_args='--flag "unclosed')
+
+        errors = target.validate()
+
+        self.assertEqual(len(errors), 1)
+        self.assertIn("launch_args", errors[0])
+
+    def test_build_xctrace_command_handles_unclosed_quote_in_launch_args(self) -> None:
+        from apple_instruments_mcp import server
+
+        output = server.build_xctrace_command(
+            template="Time Profiler",
+            launch_path="/usr/bin/true",
+            launch_args='--flag "unclosed',
+        )
+
+        self.assertIn("Invalid target:", output)
+
+    def test_recording_tools_return_invalid_target_consistently(self) -> None:
+        from apple_instruments_mcp import server
+
+        no_target = asyncio.run(server.profile_preset(preset="cpu"))
+        both_targets = asyncio.run(server.profile_process(process_name="Foo", pid=123))
+        bad_args = asyncio.run(
+            server.profile_mac_app(
+                launch_path="/usr/bin/true",
+                launch_args='--flag "unclosed',
+                dry_run=True,
+            )
+        )
+
+        self.assertIn("Invalid target:", no_target)
+        self.assertIn("Invalid target:", both_targets)
+        self.assertIn("Invalid target:", bad_args)
+
+    def test_analyze_existing_handles_non_utf8_bytes_in_export_xml(self) -> None:
+        from apple_instruments_mcp.analysis import orchestrator
+
+        with tempfile.TemporaryDirectory() as tmp:
+            trace_path = Path(tmp) / "sample.trace"
+            trace_path.mkdir()
+
+            async def fake_export(trace, out_xml, *, xpath=None, toc=False):  # noqa: ARG001
+                out_xml.write_bytes(
+                    b'<?xml version="1.0"?><trace-query-result><node>'
+                    b'<row><weight>50000000</weight><tagged-backtrace><backtrace>'
+                    b'<frame name="bad\xffsymbol"/>'
+                    b'</backtrace></tagged-backtrace></row></node></trace-query-result>'
+                )
+
+            with mock.patch.object(orchestrator, "export_xml", side_effect=fake_export):
+                result = asyncio.run(
+                    orchestrator.analyze_existing(
+                        str(trace_path),
+                        parse_time_profiler,
+                        lambda a: format_time_profiler(a, "app"),
+                        "time profiler",
+                        has_time_profiler_evidence,
+                    )
+                )
+
+        self.assertNotIn("Error analyzing trace:", result)
+        self.assertIn("Time Profiler - app", result)
+
 
 class FormatTargetErrorTests(unittest.TestCase):
     def test_bundle_not_installed_message(self) -> None:

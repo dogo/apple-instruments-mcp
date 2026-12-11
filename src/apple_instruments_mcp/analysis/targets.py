@@ -87,7 +87,10 @@ class RecordingTarget:
 
         args.extend(["--launch", "--", launch_target])
         if self.launch_args:
-            args.extend(shlex.split(self.launch_args))
+            try:
+                args.extend(shlex.split(self.launch_args))
+            except ValueError as exc:
+                raise ValueError(f"Invalid launch_args: {exc}") from None
         return args
 
     def validate(self) -> list[str]:
@@ -116,6 +119,12 @@ class RecordingTarget:
                 f"bundle_id '{self.bundle_id}' contains characters xctrace does not accept "
                 "(use reverse-DNS style, letters/digits/dots/hyphens only)."
             )
+
+        if self.launch_args:
+            try:
+                shlex.split(self.launch_args)
+            except ValueError as exc:
+                errors.append(f"launch_args could not be parsed: {exc}")
 
         return errors
 
