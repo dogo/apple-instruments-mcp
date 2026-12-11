@@ -66,7 +66,7 @@ def _classify_launch_phase(symbol: str) -> LaunchPhaseName:
 
 
 def has_launch_evidence(xml_content: str) -> bool:
-    if 'schema name="time-profile"' in xml_content or "<tagged-backtrace" in xml_content:
+    if "<tagged-backtrace" in xml_content:
         return True
     frames, total_ms = parse_time_profile_xml(xml_content)
     return bool(frames) or total_ms > 0

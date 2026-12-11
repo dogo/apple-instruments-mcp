@@ -19,6 +19,9 @@ from apple_instruments_mcp.analysis import (
     format_target_error,
     format_time_profiler,
     has_allocations_evidence,
+    has_launch_evidence,
+    has_leaks_evidence,
+    has_network_evidence,
     has_time_profiler_evidence,
     list_as_json,
     parse_allocations,
@@ -253,6 +256,46 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(quality.confidence, "low")
         self.assertIn("Analysis Quality", output)
         self.assertIn("produced no XML", output)
+
+    def test_schema_only_time_profile_xml_has_no_evidence(self) -> None:
+        xml = """<?xml version="1.0"?>
+        <trace-query-result>
+          <node xpath='//trace-toc[1]/run[1]/data[1]/table[1]'>
+            <schema name="time-profile">
+              <col><mnemonic>weight</mnemonic><name>Weight</name></col>
+              <col><mnemonic>backtrace</mnemonic><name>Backtrace</name></col>
+            </schema>
+          </node>
+        </trace-query-result>"""
+
+        self.assertFalse(has_time_profiler_evidence(xml))
+        self.assertFalse(has_launch_evidence(xml))
+        self.assertEqual(
+            assess_xml_quality(xml, has_time_profiler_evidence(xml), "time profiler").confidence,
+            "low",
+        )
+
+    def test_schema_only_network_xml_has_no_evidence(self) -> None:
+        xml = """<?xml version="1.0"?>
+        <trace-query-result>
+          <node xpath='//trace-toc[1]/run[1]/data[1]/table[1]'>
+            <schema name="network-connection-detected">
+              <col><mnemonic>remote-address</mnemonic><name>Remote Address</name></col>
+            </schema>
+          </node>
+        </trace-query-result>"""
+
+        self.assertFalse(has_network_evidence(xml))
+
+    def test_leaks_zero_row_detail_node_has_evidence_while_empty_xml_does_not(self) -> None:
+        zero_leaks_xml = """<?xml version="1.0"?>
+        <trace-query-result>
+          <node xpath='//trace-toc[1]/run[1]/tracks[1]/track[1]/details[1]/detail[1]'/>
+        </trace-query-result>"""
+
+        self.assertTrue(has_leaks_evidence(zero_leaks_xml))
+        self.assertFalse(has_leaks_evidence(""))
+        self.assertFalse(has_leaks_evidence("<trace-query-result/>"))
 
     def test_list_as_json_groups_sections(self) -> None:
         output = """

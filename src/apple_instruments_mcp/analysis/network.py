@@ -16,8 +16,7 @@ XPATH_NETWORK_CONNECTIONS = '/trace-toc/run[@number="1"]/data/table[@schema="net
 def has_network_evidence(xml_content: str) -> bool:
     return (
         "<request" in xml_content
-        or "com-apple-cfnetwork-task-intervals" in xml_content
-        or "network-connection-detected" in xml_content
+        or bool(_indexed_rows(xml_content))
         or bool(re.search(r"<(url|duration|bytes|status)[^>]*>", xml_content))
     )
 

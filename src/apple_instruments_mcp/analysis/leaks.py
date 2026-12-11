@@ -10,11 +10,19 @@ XPATH_LEAKS_DETAILS = '/trace-toc/run[@number="1"]/tracks/track[@name="Leaks"]/d
 
 
 def has_leaks_evidence(xml_content: str) -> bool:
-    return (
+    if (
         "<leak" in xml_content
         or bool(re.search(r"<(responsible-library|size)[^>]*>", xml_content))
         or bool(re.search(r'<row[^>]+(?:leak|size|bytes|category|responsible)', xml_content, re.IGNORECASE))
-    )
+    ):
+        return True
+    if not xml_content.strip():
+        return False
+    try:
+        root = ET.fromstring(xml_content)
+    except ET.ParseError:
+        return False
+    return root.tag == "trace-query-result" and root.find(".//node") is not None
 
 
 def parse_leaks(xml_content: str, *, leak_critical_count: int = 10) -> LeaksAnalysis:
