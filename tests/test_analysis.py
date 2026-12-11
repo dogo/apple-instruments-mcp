@@ -141,13 +141,14 @@ def _launch_fixture() -> str:
 </trace-query-result>"""
 
 
+from apple_instruments_mcp.analysis.xcode import detected_toolchain as real_detected_toolchain  # noqa: E402
 from apple_instruments_mcp.analysis.xcode import toolchain_for  # noqa: E402
 
 # Hand-written fixtures in this file use the xctrace 26.x export shape; tests
 # for another shape pin their toolchain explicitly. Never depend on the host's xcrun.
 XCTRACE_26 = toolchain_for("xctrace version 26.5 (17F42)")
 XCTRACE_27 = toolchain_for("xctrace version 27.2 (27B52)")
-_toolchain_patch = mock.patch("apple_instruments_mcp.analysis.xml_helpers.detected_toolchain", return_value=XCTRACE_26)
+_toolchain_patch = mock.patch("apple_instruments_mcp.analysis.xcode.detected_toolchain", return_value=XCTRACE_26)
 
 
 def setUpModule() -> None:
@@ -160,7 +161,7 @@ def tearDownModule() -> None:
 
 def use_toolchain(toolchain):
     return mock.patch(
-        "apple_instruments_mcp.analysis.xml_helpers.detected_toolchain", new=mock.Mock(return_value=toolchain)
+        "apple_instruments_mcp.analysis.xcode.detected_toolchain", new=mock.Mock(return_value=toolchain)
     )
 
 
@@ -1308,14 +1309,34 @@ class XcodeAdapterSelectionTests(unittest.TestCase):
     def test_detection_survives_missing_xcrun(self) -> None:
         from apple_instruments_mcp.analysis import xcode
 
-        xcode.detected_toolchain.cache_clear()
+        real_detected_toolchain.cache_clear()
         try:
             with mock.patch.object(xcode.subprocess, "run", side_effect=FileNotFoundError("xcrun")):
-                toolchain = xcode.detected_toolchain()
+                toolchain = real_detected_toolchain()
         finally:
-            xcode.detected_toolchain.cache_clear()
+            real_detected_toolchain.cache_clear()
         self.assertIsNone(toolchain.version)
         self.assertEqual(toolchain.adapter.name, "xcode27")
+
+    def test_rows_the_adapter_cannot_read_are_reported_not_called_healthy(self) -> None:
+        # The Xcode 27 regression: thousands of rows, 0 samples, reported as healthy.
+        xml = Xcode27TimeProfileShapeTests.XML  # 27 shape, read with the pinned 26 adapter
+
+        evidence = has_time_profiler_evidence(xml)
+        quality = assess_xml_quality(xml, evidence, "time profiler")
+
+        self.assertFalse(evidence)
+        self.assertFalse(has_launch_evidence(xml))
+        self.assertEqual(quality.confidence, "low")
+        self.assertTrue(any("2 rows" in w and "xcode26" in w and "26.5" in w for w in quality.warnings), quality.warnings)
+
+    def test_untested_xctrace_version_lowers_confidence(self) -> None:
+        xml = Xcode27TimeProfileShapeTests.XML
+        with use_toolchain(toolchain_for("xctrace version 28.1 (28A1)")):
+            quality = assess_xml_quality(xml, has_time_profiler_evidence(xml), "time profiler")
+
+        self.assertEqual(quality.confidence, "low")
+        self.assertTrue(any("no tested adapter" in w and "28.1" in w for w in quality.warnings), quality.warnings)
 
     def test_adapters_are_strict_about_their_export_shape(self) -> None:
         from apple_instruments_mcp.analysis.xml_helpers import parse_time_profile_samples

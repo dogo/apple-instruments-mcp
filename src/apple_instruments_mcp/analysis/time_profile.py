@@ -28,8 +28,6 @@ _MS_PER_SECOND = 1_000
 
 
 def has_time_profiler_evidence(xml_content: str) -> bool:
-    if "<tagged-backtrace" in xml_content:
-        return True
     frames, total_ms = parse_time_profile_xml(xml_content)
     return bool(frames) or total_ms > 0
 

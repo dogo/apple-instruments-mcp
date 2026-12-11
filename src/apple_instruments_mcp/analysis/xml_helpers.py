@@ -3,12 +3,13 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
+from apple_instruments_mcp.analysis import xcode
 from apple_instruments_mcp.analysis.models import (
     CallTreeFrame,
     SampleFrame,
     TimeProfileSample,
 )
-from apple_instruments_mcp.analysis.xcode import XcodeAdapter, detected_toolchain
+from apple_instruments_mcp.analysis.xcode import XcodeAdapter
 
 _MAIN_THREAD_HINTS = ("main thread", "com.apple.main-thread")
 
@@ -150,7 +151,7 @@ def parse_time_profile_samples(
     except ET.ParseError:
         return [], 0.0
 
-    adapter = adapter or detected_toolchain().adapter
+    adapter = adapter or xcode.detected_toolchain().adapter
     id_map = _build_id_map(root)
     samples: list[TimeProfileSample] = []
     total_duration_ns = 0
