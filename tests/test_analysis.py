@@ -1622,6 +1622,54 @@ class RecordingTargetValidationTests(unittest.TestCase):
         self.assertIn("Invalid target:", both_targets)
         self.assertIn("Invalid target:", bad_args)
 
+    def test_compare_cpu_traces_supports_scope_user_binaries_and_dsym(self) -> None:
+        from apple_instruments_mcp import server
+        from apple_instruments_mcp.analysis import orchestrator
+
+        xml = Xcode27TimeProfileShapeTests.XML  # samples at 438ms and 500ms, leaf "Work.run" in UIKitCore
+
+        async def fake_export(trace, out_xml, *, xpath=None, toc=False):  # noqa: ARG001
+            out_xml.write_text(xml, encoding="utf-8")
+
+        async def fake_symbolize(samples, dsym_path):  # noqa: ARG001
+            from dataclasses import replace
+
+            from apple_instruments_mcp.analysis.symbolicate import SymbolicationSummary
+
+            renamed = [
+                replace(s, frames=(replace(s.frames[0], symbol="Resolved.work"), *s.frames[1:])) for s in samples
+            ]
+            return renamed, SymbolicationSummary(
+                attempted=True, resolved=len(samples), unresolved=0, images_with_dsym=1, images_without_dsym=0
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base, cand = Path(tmp) / "a.trace", Path(tmp) / "b.trace"
+            base.mkdir()
+            cand.mkdir()
+            with (
+                mock.patch.object(orchestrator, "export_xml", side_effect=fake_export),
+                mock.patch.object(orchestrator, "symbolize_samples", side_effect=fake_symbolize),
+            ):
+                scoped = asyncio.run(
+                    server.compare_cpu_traces(
+                        baseline_trace_path=str(base), candidate_trace_path=str(cand), scope_start_ms=450
+                    )
+                )
+                symbolicated = asyncio.run(
+                    server.compare_cpu_traces(
+                        baseline_trace_path=str(base),
+                        candidate_trace_path=str(cand),
+                        user_binaries="UIKitCore",
+                        dsym_path=tmp,
+                    )
+                )
+
+        self.assertIn("**Baseline duration:** 40ms", scoped)  # only the 500ms sample is in scope
+        self.assertIn("`Resolved.work`", symbolicated)
+        self.assertIn("## Symbolication — Baseline", symbolicated)
+        self.assertIn("## Symbolication — Candidate", symbolicated)
+
     def test_blank_dsym_path_is_treated_as_absent(self) -> None:
         from apple_instruments_mcp import server
 

@@ -43,6 +43,7 @@ from apple_instruments_mcp.analysis import (
     run_analysis,
     run_command,
     run_preset_analysis,
+    symbolicated_time_profile_analysis,
 )
 from apple_instruments_mcp.analysis import (
     list_devices as xctrace_list_devices,
@@ -53,6 +54,8 @@ from apple_instruments_mcp.analysis import (
 from apple_instruments_mcp.analysis import (
     list_templates as xctrace_list_templates,
 )
+from apple_instruments_mcp.analysis.models import TimeProfileAnalysis
+from apple_instruments_mcp.analysis.symbolicate import format_symbolication_summary
 from apple_instruments_mcp.analysis.xctrace import _probe_xctrace_devices
 
 mcp = FastMCP(
@@ -1216,14 +1219,39 @@ async def compare_cpu_traces(
     total_critical_ms: TotalCpuCriticalMs = 500,
     method_warning_ms: MethodWarningMs = 50,
     method_critical_ms: MethodCriticalMs = 200,
+    scope_start_ms: ScopeStartMs = None,
+    scope_end_ms: ScopeEndMs = None,
+    user_binaries: UserBinaries = "",
+    dsym_path: DsymPath = None,
 ) -> str:
     """Compare two Time Profiler .trace bundles and report CPU hot-method deltas."""
     if error := _threshold_order_error(
         ("total_good_ms", total_good_ms, "total_critical_ms", total_critical_ms),
         ("method_warning_ms", method_warning_ms, "method_critical_ms", method_critical_ms),
+        ("scope_start_ms", scope_start_ms, "scope_end_ms", scope_end_ms or None),
     ):
         return error
-    return await compare_existing(
+    dsym = (dsym_path or "").strip()
+    binaries = _split_user_binaries(user_binaries)
+    summaries: list[str] = []
+
+    async def symbolicated(xml: str) -> TimeProfileAnalysis:
+        analysis, summary = await symbolicated_time_profile_analysis(
+            xml,
+            dsym,
+            total_good_ms=total_good_ms,
+            total_critical_ms=total_critical_ms,
+            method_warning_ms=method_warning_ms,
+            method_critical_ms=method_critical_ms,
+            start_ms=scope_start_ms,
+            end_ms=scope_end_ms,
+            user_binaries=binaries,
+        )
+        label = ("Baseline", "Candidate")[len(summaries)]
+        summaries.append(format_symbolication_summary(summary).replace("## Symbolication", f"## Symbolication — {label}"))
+        return analysis
+
+    result = await compare_existing(
         baseline_trace_path,
         candidate_trace_path,
         lambda xml: parse_time_profiler(
@@ -1232,12 +1260,17 @@ async def compare_cpu_traces(
             total_critical_ms=total_critical_ms,
             method_warning_ms=method_warning_ms,
             method_critical_ms=method_critical_ms,
+            start_ms=scope_start_ms,
+            end_ms=scope_end_ms,
+            user_binaries=binaries,
         ),
         lambda baseline, candidate: compare_time_profile_analyses(baseline, candidate, bundle_id),
         "time profiler",
         has_time_profiler_evidence,
         xpath=XPATH_TIME_PROFILE,
+        async_parser=symbolicated if dsym else None,
     )
+    return "\n\n".join([result, *summaries])
 
 
 def main() -> None:

@@ -58,6 +58,7 @@ from apple_instruments_mcp.analysis.orchestrator import (
     compare_existing,
     run_analysis,
     run_preset_analysis,
+    symbolicated_time_profile_analysis,
     unsupported_template_report,
 )
 from apple_instruments_mcp.analysis.presets import (
@@ -129,6 +130,7 @@ __all__ = [
     "assess_xml_quality",
     "build_record_command",
     "build_time_profile_symbolicated_pipeline",
+    "symbolicated_time_profile_analysis",
     "compare_allocation_analyses",
     "compare_existing",
     "compare_launch_analyses",

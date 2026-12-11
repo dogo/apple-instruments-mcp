@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import TypeVar
 
-from apple_instruments_mcp.analysis.models import AnalysisQuality
+from apple_instruments_mcp.analysis.models import AnalysisQuality, TimeProfileAnalysis
 from apple_instruments_mcp.analysis.presets import (
     Family,
     preset_families,
@@ -15,6 +15,7 @@ from apple_instruments_mcp.analysis.presets import (
 )
 from apple_instruments_mcp.analysis.quality import assess_xml_quality, format_quality
 from apple_instruments_mcp.analysis.symbolicate import (
+    SymbolicationSummary,
     format_symbolication_summary,
     symbolize_samples,
 )
@@ -460,6 +461,37 @@ async def analyze_existing(
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
+async def symbolicated_time_profile_analysis(
+    xml_content: str,
+    dsym_path: str,
+    *,
+    total_good_ms: float = 100,
+    total_critical_ms: float = 500,
+    method_warning_ms: float = 50,
+    method_critical_ms: float = 200,
+    start_ms: int | None = None,
+    end_ms: int | None = None,
+    hang_threshold_ms: int = 250,
+    user_binaries: tuple[str, ...] = (),
+) -> tuple[TimeProfileAnalysis, SymbolicationSummary]:
+    """Parse Time Profiler XML, resolve raw frames against `dsym_path`, then aggregate."""
+    samples, total_ms_unscoped = parse_time_profile_samples(xml_content)
+    symbolicated, summary = await symbolize_samples(samples, dsym_path)
+    analysis = build_time_profile_analysis(
+        symbolicated,
+        total_ms_unscoped,
+        total_good_ms=total_good_ms,
+        total_critical_ms=total_critical_ms,
+        method_warning_ms=method_warning_ms,
+        method_critical_ms=method_critical_ms,
+        start_ms=start_ms,
+        end_ms=end_ms,
+        hang_threshold_ms=hang_threshold_ms,
+        user_binaries=user_binaries,
+    )
+    return analysis, summary
+
+
 def build_time_profile_symbolicated_pipeline(
     label: str,
     dsym_path: str,
@@ -484,11 +516,9 @@ def build_time_profile_symbolicated_pipeline(
     """
 
     async def pipeline(xml_content: str) -> str:
-        samples, total_ms_unscoped = parse_time_profile_samples(xml_content)
-        symbolicated, summary = await symbolize_samples(samples, dsym_path)
-        analysis = build_time_profile_analysis(
-            symbolicated,
-            total_ms_unscoped,
+        analysis, summary = await symbolicated_time_profile_analysis(
+            xml_content,
+            dsym_path,
             total_good_ms=total_good_ms,
             total_critical_ms=total_critical_ms,
             method_warning_ms=method_warning_ms,
@@ -523,6 +553,7 @@ async def compare_existing(
     evidence_checker: Callable[[str], bool],
     *,
     xpath: str | None = None,
+    async_parser: Callable[[str], Awaitable[T]] | None = None,
 ) -> str:
     baseline_path = Path(os.path.expanduser(baseline_trace_path))
     candidate_path = Path(os.path.expanduser(candidate_trace_path))
@@ -566,7 +597,10 @@ async def compare_existing(
         candidate_xml = (
             candidate_xml_path.read_text(encoding="utf-8", errors="replace") if candidate_xml_path.exists() else ""
         )
-        result = comparator(parser(baseline_xml), parser(candidate_xml))
+        if async_parser is not None:
+            result = comparator(await async_parser(baseline_xml), await async_parser(candidate_xml))
+        else:
+            result = comparator(parser(baseline_xml), parser(candidate_xml))
 
         baseline_quality = assess_xml_quality(baseline_xml, evidence_checker(baseline_xml), f"baseline {parser_name}")
         candidate_quality = assess_xml_quality(candidate_xml, evidence_checker(candidate_xml), f"candidate {parser_name}")
