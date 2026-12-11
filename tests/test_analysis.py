@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -146,8 +147,8 @@ from apple_instruments_mcp.analysis.xcode import toolchain_for  # noqa: E402
 
 # Hand-written fixtures in this file use the xctrace 26.x export shape; tests
 # for another shape pin their toolchain explicitly. Never depend on the host's xcrun.
-XCTRACE_26 = toolchain_for("xctrace version 26.5 (17F42)")
-XCTRACE_27 = toolchain_for("xctrace version 27.2 (27B52)")
+XCTRACE_26 = toolchain_for("Xcode 26.6\nBuild version 17F113")
+XCTRACE_27 = toolchain_for("Xcode 27.2\nBuild version 27B52")
 _toolchain_patch = mock.patch("apple_instruments_mcp.analysis.xcode.detected_toolchain", return_value=XCTRACE_26)
 
 
@@ -1294,13 +1295,13 @@ class Xcode27TimeProfileShapeTests(unittest.TestCase):
 
 
 class RealExportFixtureTests(unittest.TestCase):
-    """Every parser must recognize every captured xctrace version's real exports
-    (tests/fixtures/xctrace-<version>/, written by scripts/capture_xctrace_fixtures.py)."""
+    """Every parser must recognize every captured Xcode's real exports
+    (tests/fixtures/xcode-<version>/, written by scripts/capture_xctrace_fixtures.py)."""
 
     FIXTURES = Path(__file__).parent / "fixtures"
 
     def test_every_parser_reads_every_captured_xctrace_version(self) -> None:
-        versions = sorted(self.FIXTURES.glob("xctrace-*/manifest.json"))
+        versions = sorted(self.FIXTURES.glob("xcode-*/manifest.json"))
         self.assertTrue(versions, "no captured fixtures found")
         checks = {
             "time_profile": (has_time_profiler_evidence, lambda x: parse_time_profiler(x).total_duration_ms),
@@ -1311,7 +1312,7 @@ class RealExportFixtureTests(unittest.TestCase):
         }
         for manifest_path in versions:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            with use_toolchain(toolchain_for(manifest["xctrace_version"])):
+            with use_toolchain(toolchain_for(manifest["xcodebuild_version"])):
                 for family, (evidence, measure) in checks.items():
                     with self.subTest(version=manifest_path.parent.name, family=family):
                         xml = (manifest_path.parent / f"{family}.xml").read_text(encoding="utf-8")
@@ -1359,15 +1360,35 @@ class FixtureAnonymizationTests(unittest.TestCase):
 class XcodeAdapterSelectionTests(unittest.TestCase):
     def test_selects_adapter_by_detected_xctrace_version(self) -> None:
         cases = {
-            "xctrace version 26.5 (17F42)": ("xcode26", (26, 5), True),
-            "xctrace version 27.2 (27B52)": ("xcode27", (27, 2), True),
-            "xctrace version 28.1 (28A1)": ("xcode27", (28, 1), False),  # newer: latest adapter, flagged untested
-            "xctrace version 25.4 (25E1)": ("xcode26", (25, 4), False),  # older: oldest adapter, flagged untested
+            "Xcode 26.6\nBuild version 17F113": ("xcode26", (26, 6), True),
+            "Xcode 27.2\nBuild version 27B52": ("xcode27", (27, 2), True),
+            "Xcode 28.1\nBuild version 28A1": ("xcode27", (28, 1), False),  # newer: latest adapter, flagged untested
+            "Xcode 25.4\nBuild version 25E1": ("xcode26", (25, 4), False),  # older: oldest adapter, flagged untested
             "xcrun: error: unable to find utility": ("xcode27", None, False),
         }
         for text, (name, version, tested) in cases.items():
             toolchain = toolchain_for(text)
             self.assertEqual((toolchain.adapter.name, toolchain.version, toolchain.tested), (name, version, tested), text)
+
+    def test_detects_the_xcode_version_not_xctraces_own_version(self) -> None:
+        # Real Xcode 26.6: `xctrace version` says "16.0 (17F113)"; only xcodebuild says 26.6.
+        from apple_instruments_mcp.analysis import xcode
+
+        calls: list[list[str]] = []
+
+        def fake_run(argv, **kwargs):  # noqa: ARG001
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, stdout="Xcode 26.6\nBuild version 17F113\n", stderr="")
+
+        real_detected_toolchain.cache_clear()
+        try:
+            with mock.patch.object(xcode.subprocess, "run", side_effect=fake_run):
+                toolchain = real_detected_toolchain()
+        finally:
+            real_detected_toolchain.cache_clear()
+        self.assertEqual(calls, [["xcrun", "xcodebuild", "-version"]])
+        self.assertEqual((toolchain.adapter.name, toolchain.tested), ("xcode26", True))
+        self.assertEqual(toolchain.version_text, "Xcode 26.6 (17F113)")
 
     def test_detection_survives_missing_xcrun(self) -> None:
         from apple_instruments_mcp.analysis import xcode
@@ -1391,11 +1412,11 @@ class XcodeAdapterSelectionTests(unittest.TestCase):
         self.assertFalse(evidence)
         self.assertFalse(has_launch_evidence(xml))
         self.assertEqual(quality.confidence, "low")
-        self.assertTrue(any("2 rows" in w and "xcode26" in w and "26.5" in w for w in quality.warnings), quality.warnings)
+        self.assertTrue(any("2 rows" in w and "xcode26" in w and "Xcode 26.6" in w for w in quality.warnings), quality.warnings)
 
     def test_untested_xctrace_version_lowers_confidence(self) -> None:
         xml = Xcode27TimeProfileShapeTests.XML
-        with use_toolchain(toolchain_for("xctrace version 28.1 (28A1)")):
+        with use_toolchain(toolchain_for("Xcode 28.1\nBuild version 28A1")):
             quality = assess_xml_quality(xml, has_time_profiler_evidence(xml), "time profiler")
 
         self.assertEqual(quality.confidence, "low")
@@ -3121,7 +3142,7 @@ class DoctorToolTests(unittest.TestCase):
             return "xctrace version 28.1 (28A1)\n" if "version" in args else "/usr/bin/xctrace\n"
 
         tested = self._run_doctor(run_command_side_effect=fake_run, probe_finding=None)
-        with use_toolchain(toolchain_for("xctrace version 28.1 (28A1)")):
+        with use_toolchain(toolchain_for("Xcode 28.1\nBuild version 28A1")):
             untested = self._run_doctor(run_command_side_effect=fake_run, probe_finding=None)
 
         self.assertIn("- **xctrace_adapter**: xcode26 (tested)", tested)

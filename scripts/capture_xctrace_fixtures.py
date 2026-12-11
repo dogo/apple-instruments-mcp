@@ -5,7 +5,9 @@ Usage (pick the Xcode with DEVELOPER_DIR; xcode-select is left alone):
     DEVELOPER_DIR=/Applications/Xcode-26.5.app/Contents/Developer \
         python scripts/capture_xctrace_fixtures.py [--traces-dir .] [--rows 200]
 
-Writes tests/fixtures/xctrace-<major>.<minor>/<family>.xml plus manifest.json.
+Writes tests/fixtures/xcode-<major>.<minor>/<family>.xml plus manifest.json. The
+directory is named after the Xcode version (xctrace's own number differs: Xcode
+26.6 ships "xctrace version 16.0").
 Only the first --rows rows are kept: xctrace defines each id before any ref to
 it, so a prefix of rows stays self-consistent.
 """
@@ -26,7 +28,7 @@ from apple_instruments_mcp.analysis import (
     XPATH_NETWORK_CONNECTIONS,
     XPATH_TIME_PROFILE,
 )
-from apple_instruments_mcp.analysis.xcode import parse_xctrace_version
+from apple_instruments_mcp.analysis.xcode import parse_xcode_version
 
 FAMILIES = {  # family -> (trace bundle, xpath)
     "time_profile": ("time.trace", XPATH_TIME_PROFILE),
@@ -87,14 +89,20 @@ def main() -> None:
     parser.add_argument("--rows", type=int, default=200)
     args = parser.parse_args()
 
-    version_text = xctrace("version").strip()
-    version = parse_xctrace_version(version_text)
+    xcodebuild_version = subprocess.run(
+        ["xcrun", "xcodebuild", "-version"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    version = parse_xcode_version(xcodebuild_version)
     if version is None:
-        raise SystemExit(f"Unrecognized xctrace version: {version_text!r}")
-    out_dir = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / f"xctrace-{version[0]}.{version[1]}"
+        raise SystemExit(f"Unrecognized xcodebuild -version output: {xcodebuild_version!r}")
+    out_dir = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / f"xcode-{version[0]}.{version[1]}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    manifest: dict[str, object] = {"xctrace_version": version_text, "families": {}}
+    manifest: dict[str, object] = {
+        "xcodebuild_version": xcodebuild_version,
+        "xctrace_version": xctrace("version").strip(),
+        "families": {},
+    }
     with tempfile.TemporaryDirectory() as tmp:
         for family, (trace_name, xpath) in FAMILIES.items():
             trace = args.traces_dir / trace_name
