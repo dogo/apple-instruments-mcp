@@ -81,7 +81,7 @@ class RecordingTarget:
             args.extend(["--attach", self.process_name])
             return args
 
-        launch_target = self.launch_path or self.bundle_id
+        launch_target = os.path.expanduser(self.launch_path) if self.launch_path else self.bundle_id
         if not launch_target:
             raise ValueError("Missing launch target.")
 
@@ -102,7 +102,7 @@ class RecordingTarget:
         if self.pid is not None:
             if self.pid <= 0:
                 errors.append(f"pid must be a positive integer (got {self.pid}).")
-            else:
+            elif not self.device_id:
                 try:
                     os.kill(self.pid, 0)
                 except ProcessLookupError:

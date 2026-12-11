@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import os
 import re
 import shlex
 import signal
@@ -454,11 +455,14 @@ async def _probe_xctrace_devices() -> tuple[str | None, PreflightFinding | None]
     return output, None
 
 
-async def preflight_device_target(device_id: str) -> PreflightReport:
+async def preflight_device_target(device_id: str, *, pid: int | None = None) -> PreflightReport:
     """Check whether ``device_id`` is ready for any xctrace recording.
 
     This probe intentionally has no bundle/app assumptions so it also covers
-    device-targeted PID, process-name, and all-process recordings.
+    device-targeted PID, process-name, and all-process recordings. When
+    ``pid`` is supplied and ``device_id`` resolves to a simulator (whose
+    processes run on the host Mac), verifies that the PID is currently live.
+    Physical device PIDs live in the remote kernel and are not checked locally.
     """
     findings: list[PreflightFinding] = []
     timings: dict[str, float] = {}
@@ -490,6 +494,19 @@ async def preflight_device_target(device_id: str) -> PreflightReport:
                 ),
             )
         )
+    elif pid is not None and xctrace_section == "simulators":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            findings.append(
+                PreflightFinding(
+                    "blocker",
+                    f"No process with pid {pid} is currently running on simulator {device_id}.",
+                    (f"Confirm with `ps -p {pid}` before attaching.",),
+                )
+            )
+        except PermissionError:
+            pass
 
     return PreflightReport(findings=findings, timings=timings)
 

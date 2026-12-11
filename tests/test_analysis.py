@@ -1356,6 +1356,61 @@ class RecordingTargetValidationTests(unittest.TestCase):
 
         self.assertEqual(target.validate(), [])
 
+    def test_xctrace_args_expands_tilde_in_launch_path(self) -> None:
+        target = RecordingTarget.build(launch_path="~/MyApp.app")
+
+        args = target.xctrace_args()
+
+        self.assertEqual(args, ["--launch", "--", os.path.expanduser("~/MyApp.app")])
+
+    def test_validate_skips_host_pid_check_when_device_id_is_set(self) -> None:
+        pid = os.fork() if hasattr(os, "fork") else None
+        if pid == 0:
+            os._exit(0)
+        if pid is None:
+            self.skipTest("fork unavailable on this platform")
+        os.waitpid(pid, 0)
+
+        target = RecordingTarget.build(device_id="00008150-0011790A0C99401C", pid=pid)
+
+        self.assertEqual(target.validate(), [])
+
+    def test_preflight_device_target_checks_pid_for_simulator_only(self) -> None:
+        pid = os.fork() if hasattr(os, "fork") else None
+        if pid == 0:
+            os._exit(0)
+        if pid is None:
+            self.skipTest("fork unavailable on this platform")
+        os.waitpid(pid, 0)
+
+        listing = (
+            "== Devices ==\n"
+            "My iPhone (18.0) (00008150-0011790A0C99401C)\n\n"
+            "== Simulators ==\n"
+            "iPhone 16 Pro (18.0) (11111111-2222-3333-4444-555555555555)\n"
+        )
+
+        async def fake_run(*args, **kwargs):  # noqa: ARG001
+            return listing
+
+        with mock.patch.object(xctrace_module, "run_command", side_effect=fake_run):
+            physical_report = asyncio.run(
+                xctrace_module.preflight_device_target("00008150-0011790A0C99401C", pid=pid)
+            )
+            sim_report = asyncio.run(
+                xctrace_module.preflight_device_target("11111111-2222-3333-4444-555555555555", pid=pid)
+            )
+            sim_live_report = asyncio.run(
+                xctrace_module.preflight_device_target(
+                    "11111111-2222-3333-4444-555555555555", pid=os.getpid()
+                )
+            )
+
+        self.assertEqual(physical_report.blockers, [])
+        self.assertEqual(len(sim_report.blockers), 1)
+        self.assertIn(f"pid {pid}", sim_report.blockers[0].message)
+        self.assertEqual(sim_live_report.blockers, [])
+
     def test_validate_rejects_bundle_id_with_bad_chars(self) -> None:
         target = RecordingTarget.build(bundle_id="com.example app!")
 
