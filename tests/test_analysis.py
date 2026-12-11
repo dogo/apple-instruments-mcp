@@ -1592,6 +1592,51 @@ class RecordingTargetValidationTests(unittest.TestCase):
         self.assertIn("Invalid target:", both_targets)
         self.assertIn("Invalid target:", bad_args)
 
+    def test_tools_reject_inverted_thresholds_and_scope_before_work(self) -> None:
+        from mcp.server.fastmcp.exceptions import ToolError
+
+        from apple_instruments_mcp import server
+
+        missing = "/nonexistent/never.trace"
+        cases = [
+            server.analyze_launch_trace(trace_path=missing, launch_good_ms=1000, launch_critical_ms=500),
+            server.analyze_launch_trace(trace_path=missing, offender_warning_ms=400, offender_critical_ms=300),
+            server.analyze_allocations_trace(trace_path=missing, memory_warning_mb=300, memory_critical_mb=200),
+            server.analyze_time_profiler_trace(trace_path=missing, total_good_ms=600, total_critical_ms=500),
+            server.analyze_time_profiler_trace(trace_path=missing, method_warning_ms=300, method_critical_ms=200),
+            server.analyze_network_trace(trace_path=missing, request_warning_ms=3000, request_critical_ms=2000),
+            server.compare_launch_traces(
+                baseline_trace_path=missing, candidate_trace_path=missing, launch_good_ms=1000, launch_critical_ms=500
+            ),
+            server.compare_memory_traces(
+                baseline_trace_path=missing, candidate_trace_path=missing, memory_warning_mb=300, memory_critical_mb=200
+            ),
+            server.compare_cpu_traces(
+                baseline_trace_path=missing, candidate_trace_path=missing, total_good_ms=600, total_critical_ms=500
+            ),
+        ]
+        for coro in cases:
+            self.assertIn("Invalid thresholds:", asyncio.run(coro))
+
+        inverted = asyncio.run(
+            server.analyze_time_profiler_trace(trace_path=missing, scope_start_ms=5000, scope_end_ms=1000)
+        )
+        self.assertIn("Invalid thresholds:", inverted)
+        self.assertIn("scope_start_ms", inverted)
+        open_ended = asyncio.run(
+            server.analyze_time_profiler_trace(trace_path=missing, scope_start_ms=5000, scope_end_ms=0)
+        )
+        self.assertNotIn("Invalid thresholds:", open_ended)  # 0 means "until the end"
+        recording = asyncio.run(
+            server.analyze_launch(launch_path="/usr/bin/true", dry_run=True, launch_good_ms=1000, launch_critical_ms=500)
+        )
+        self.assertIn("Invalid thresholds:", recording)
+
+        with self.assertRaises(ToolError):
+            asyncio.run(
+                server.mcp.call_tool("analyze_time_profiler_trace", {"trace_path": missing, "scope_end_ms": -5})
+            )
+
     def test_analyze_existing_handles_non_utf8_bytes_in_export_xml(self) -> None:
         from apple_instruments_mcp.analysis import orchestrator
 

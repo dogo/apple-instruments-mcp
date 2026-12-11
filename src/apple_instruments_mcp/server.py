@@ -146,6 +146,7 @@ ScopeStartMs = Annotated[
     int | None,
     Field(
         default=None,
+        ge=0,
         description=(
             "Optional inclusive lower bound (ms since trace start) for sample analysis. "
             "Use with `scope_end_ms` to zoom into a specific window (e.g. a jank around second 12)."
@@ -156,6 +157,7 @@ ScopeEndMs = Annotated[
     int | None,
     Field(
         default=None,
+        ge=0,
         description=(
             "Optional inclusive upper bound (ms since trace start) for sample analysis. "
             "Omit or set to 0 to extend to the end of the trace."
@@ -214,6 +216,16 @@ def make_target(
         pid=pid,
         all_processes=all_processes,
     )
+
+
+def _threshold_order_error(*pairs: tuple[str, float | None, str, float | None]) -> str | None:
+    """Reject inverted ranges before recording or exporting; None means unset."""
+    problems = [
+        f"`{low_name}` ({low:g}) must not exceed `{high_name}` ({high:g})"
+        for low_name, low, high_name, high in pairs
+        if low is not None and high is not None and low > high
+    ]
+    return "Invalid thresholds: " + "; ".join(problems) if problems else None
 
 
 async def run_profile(
@@ -676,6 +688,11 @@ async def analyze_launch(
     offender_critical_ms: OffenderCriticalMs = 300,
 ) -> str:
     """Record an App Launch trace and report methods that hurt startup time."""
+    if error := _threshold_order_error(
+        ("launch_good_ms", launch_good_ms, "launch_critical_ms", launch_critical_ms),
+        ("offender_warning_ms", offender_warning_ms, "offender_critical_ms", offender_critical_ms),
+    ):
+        return error
     try:
         target = make_target(
             bundle_id=bundle_id,
@@ -720,6 +737,11 @@ async def analyze_launch_trace(
     offender_critical_ms: OffenderCriticalMs = 300,
 ) -> str:
     """Analyze an existing .trace bundle recorded with the App Launch template."""
+    if error := _threshold_order_error(
+        ("launch_good_ms", launch_good_ms, "launch_critical_ms", launch_critical_ms),
+        ("offender_warning_ms", offender_warning_ms, "offender_critical_ms", offender_critical_ms),
+    ):
+        return error
     return await analyze_existing(
         trace_path,
         lambda xml: parse_app_launch(
@@ -755,6 +777,10 @@ async def analyze_allocations(
     memory_cache_warning_mb: MemoryCacheWarningMb = 150,
 ) -> str:
     """Record an Allocations trace and report live memory and top allocation categories."""
+    if error := _threshold_order_error(
+        ("memory_warning_mb", memory_warning_mb, "memory_critical_mb", memory_critical_mb),
+    ):
+        return error
     try:
         target = make_target(
             bundle_id=bundle_id,
@@ -796,6 +822,10 @@ async def analyze_allocations_trace(
     memory_cache_warning_mb: MemoryCacheWarningMb = 150,
 ) -> str:
     """Analyze an existing Allocations .trace bundle."""
+    if error := _threshold_order_error(
+        ("memory_warning_mb", memory_warning_mb, "memory_critical_mb", memory_critical_mb),
+    ):
+        return error
     return await analyze_existing(
         trace_path,
         lambda xml: parse_allocations(
@@ -899,6 +929,12 @@ async def analyze_time_profiler(
     dsym_path: DsymPath = None,
 ) -> str:
     """Record a Time Profiler trace and report CPU hot methods."""
+    if error := _threshold_order_error(
+        ("total_good_ms", total_good_ms, "total_critical_ms", total_critical_ms),
+        ("method_warning_ms", method_warning_ms, "method_critical_ms", method_critical_ms),
+        ("scope_start_ms", scope_start_ms, "scope_end_ms", scope_end_ms or None),
+    ):
+        return error
     try:
         target = make_target(
             bundle_id=bundle_id,
@@ -969,6 +1005,12 @@ async def analyze_time_profiler_trace(
     dsym_path: DsymPath = None,
 ) -> str:
     """Analyze an existing .trace bundle recorded with the Time Profiler template."""
+    if error := _threshold_order_error(
+        ("total_good_ms", total_good_ms, "total_critical_ms", total_critical_ms),
+        ("method_warning_ms", method_warning_ms, "method_critical_ms", method_critical_ms),
+        ("scope_start_ms", scope_start_ms, "scope_end_ms", scope_end_ms or None),
+    ):
+        return error
     binaries = _split_user_binaries(user_binaries)
     pipeline = (
         build_time_profile_symbolicated_pipeline(
@@ -1026,6 +1068,10 @@ async def analyze_network(
     transfer_warning_mb: TransferWarningMb = 5,
 ) -> str:
     """Record a Network trace and report slow requests and transfer sizes."""
+    if error := _threshold_order_error(
+        ("request_warning_ms", request_warning_ms, "request_critical_ms", request_critical_ms),
+    ):
+        return error
     try:
         target = make_target(
             bundle_id=bundle_id,
@@ -1069,6 +1115,10 @@ async def analyze_network_trace(
     transfer_warning_mb: TransferWarningMb = 5,
 ) -> str:
     """Analyze an existing .trace bundle recorded with the Network template."""
+    if error := _threshold_order_error(
+        ("request_warning_ms", request_warning_ms, "request_critical_ms", request_critical_ms),
+    ):
+        return error
     return await analyze_existing(
         trace_path,
         lambda xml: parse_network(
@@ -1096,6 +1146,11 @@ async def compare_launch_traces(
     offender_critical_ms: OffenderCriticalMs = 300,
 ) -> str:
     """Compare two App Launch .trace bundles and report launch-time deltas."""
+    if error := _threshold_order_error(
+        ("launch_good_ms", launch_good_ms, "launch_critical_ms", launch_critical_ms),
+        ("offender_warning_ms", offender_warning_ms, "offender_critical_ms", offender_critical_ms),
+    ):
+        return error
     return await compare_existing(
         baseline_trace_path,
         candidate_trace_path,
@@ -1124,6 +1179,10 @@ async def compare_memory_traces(
     memory_cache_warning_mb: MemoryCacheWarningMb = 150,
 ) -> str:
     """Compare two Allocations .trace bundles and report memory deltas."""
+    if error := _threshold_order_error(
+        ("memory_warning_mb", memory_warning_mb, "memory_critical_mb", memory_critical_mb),
+    ):
+        return error
     return await compare_existing(
         baseline_trace_path,
         candidate_trace_path,
@@ -1151,6 +1210,11 @@ async def compare_cpu_traces(
     method_critical_ms: MethodCriticalMs = 200,
 ) -> str:
     """Compare two Time Profiler .trace bundles and report CPU hot-method deltas."""
+    if error := _threshold_order_error(
+        ("total_good_ms", total_good_ms, "total_critical_ms", total_critical_ms),
+        ("method_warning_ms", method_warning_ms, "method_critical_ms", method_critical_ms),
+    ):
+        return error
     return await compare_existing(
         baseline_trace_path,
         candidate_trace_path,
