@@ -170,7 +170,6 @@ def _cpu_load(
 
 def _profile_status(
     methods: list[HotMethod],
-    main_thread: MainThreadStats | None,
     cpu_ms_per_second: float | None,
     *,
     total_good_ms: float,
@@ -189,8 +188,8 @@ def _profile_status(
     else:
         status = "good"
 
-    if main_thread is not None and main_thread.candidate_stalls > 0 and status == "good":
-        return "warning"
+    # Main-thread gaps don't affect status: Time Profiler only samples Running
+    # threads, so a gap can't tell idle time from a blocked wait.
     return status
 
 
@@ -233,7 +232,6 @@ def build_time_profile_analysis(
     main_thread = _main_thread_stats(scoped_samples, total_ms, hang_threshold_ms)
     status = _profile_status(
         all_methods,
-        main_thread,
         cpu_ms_per_second,
         total_good_ms=total_good_ms,
         total_critical_ms=total_critical_ms,
@@ -241,7 +239,7 @@ def build_time_profile_analysis(
     if status == "good":
         summary = "✅ CPU profile looks healthy - no dominant hot methods."
     elif status == "warning":
-        summary = "⚠️ CPU load, hot methods, or candidate stalls merit review."
+        summary = "⚠️ CPU load or hot methods merit review."
     else:
         summary = "🔴 Sustained CPU load or dominant hot methods detected. Investigate before shipping."
 
@@ -256,7 +254,7 @@ def build_time_profile_analysis(
     if main_thread is not None and main_thread.candidate_stalls > 0:
         recommendations.append(
             f"Main thread shows {main_thread.candidate_stalls} gap(s) ≥ {main_thread.gap_threshold_ms}ms — "
-            "investigate as candidate stalls (confirm with the Hangs instrument)."
+            "the main thread was idle or blocked; if the UI was busy then, confirm with the Hangs instrument."
         )
 
     return TimeProfileAnalysis(
@@ -343,9 +341,9 @@ def format_time_profiler(analysis: TimeProfileAnalysis, bundle_id: str) -> str:
             f"- Max gap between consecutive samples: **{mt.max_gap_ms}ms** "
             f"(threshold: {mt.gap_threshold_ms}ms)"
         )
-        stalls_label = "🔴" if mt.candidate_stalls > 0 else "🟢"
+        stalls_label = "🟡" if mt.candidate_stalls > 0 else "🟢"
         lines.append(
-            f"- {stalls_label} Candidate stalls (gaps ≥ threshold): **{mt.candidate_stalls}**"
+            f"- {stalls_label} Gaps ≥ threshold (idle or blocked, not a confirmed hang): **{mt.candidate_stalls}**"
         )
 
     if analysis.user_methods:

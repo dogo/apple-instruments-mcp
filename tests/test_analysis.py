@@ -1299,6 +1299,30 @@ class TimeProfileScopeAndHangsTests(unittest.TestCase):
         self.assertEqual(mt.candidate_stalls, 1)
         self.assertEqual(mt.gap_threshold_ms, 1000)
 
+    def test_idle_main_thread_gap_is_informational_and_keeps_good_status(self) -> None:
+        # Time Profiler only samples Running threads, so a gap can be idle time
+        # or a blocked wait; it must not downgrade an otherwise healthy profile.
+        from apple_instruments_mcp.analysis.models import SampleFrame, TimeProfileSample
+        from apple_instruments_mcp.analysis.time_profile import build_time_profile_analysis
+
+        ms = 1_000_000
+        samples = [
+            TimeProfileSample(
+                weight_ns=1 * ms,
+                frames=(SampleFrame(symbol="tap", binary="App"),),
+                time_ns=t * ms,
+                is_main_thread=True,
+            )
+            for t in (0, 1000)
+        ]
+        analysis = build_time_profile_analysis(samples, 2.0)
+
+        assert analysis.main_thread is not None
+        self.assertEqual(analysis.main_thread.candidate_stalls, 1)
+        self.assertEqual(analysis.status, "good")
+        report = format_time_profiler(analysis, "app")
+        self.assertIn("idle or blocked", report)
+
     def test_main_thread_stats_threshold_filters_smaller_gaps(self) -> None:
         analysis = parse_time_profiler(
             _enriched_time_profile_fixture(),
