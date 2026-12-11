@@ -88,7 +88,7 @@ class AllocationCategory:
 
 @dataclass(frozen=True)
 class AllocationAnalysis:
-    peak_memory_mb: float
+    persistent_memory_mb: float
     live_memory_mb: float
     status: Status
     top_allocations: list[AllocationCategory]

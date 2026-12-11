@@ -15,6 +15,7 @@ from apple_instruments_mcp.analysis import (
     compare_allocation_analyses,
     compare_launch_analyses,
     compare_time_profile_analyses,
+    format_allocations,
     format_quality,
     format_target_error,
     format_time_profiler,
@@ -375,22 +376,41 @@ Old iPad (17.0) (DEAD-BEEF)
     def test_parse_allocations_rows(self) -> None:
         xml = """
         <row><type>UIImage</type><live-bytes>2097152</live-bytes><live-count>4</live-count><total-bytes>4194304</total-bytes><total-count>8</total-count></row>
-        <peak-memory>64 mb</peak-memory>
         """
 
         analysis = parse_allocations(xml)
 
-        self.assertEqual(analysis.peak_memory_mb, 64)
+        self.assertEqual(analysis.persistent_memory_mb, 2)
         self.assertEqual(analysis.live_memory_mb, 2)
         self.assertEqual(analysis.top_allocations[0].type, "UIImage")
+
+    def test_allocations_report_persistent_memory_not_peak(self) -> None:
+        xml = """<trace-query-result><node>
+            <row category="All Heap &amp; Anonymous VM" persistent-bytes="104857600"
+                 count-persistent="1" total-bytes="209715200" count-total="2"/>
+        </node></trace-query-result>"""
+
+        analysis = parse_allocations(xml)
+        report = format_allocations(analysis, "app")
+
+        self.assertEqual(analysis.persistent_memory_mb, 100.0)
+        self.assertIn("Persistent memory (end of trace)", report)
+        self.assertNotIn("Peak", report)
+
+    def test_allocations_without_total_rows_use_live_and_say_so(self) -> None:
+        xml = '<trace-query-result><node><row category="Foo" persistent-bytes="104857600" total-bytes="104857600"/></node></trace-query-result>'
+
+        analysis = parse_allocations(xml)
+
+        self.assertEqual(analysis.persistent_memory_mb, 100.0)  # not fabricated as live * 1.3
+        self.assertTrue(any("sum of the listed categories" in r for r in analysis.recommendations))
 
     def test_parse_allocations_accepts_custom_thresholds(self) -> None:
         xml = """
         <row><type>Buffer</type><live-bytes>2097152</live-bytes><live-count>1</live-count><total-bytes>2097152</total-bytes><total-count>1</total-count></row>
-        <peak-memory>64 mb</peak-memory>
         """
 
-        analysis = parse_allocations(xml, memory_warning_mb=32, memory_critical_mb=48)
+        analysis = parse_allocations(xml, memory_warning_mb=1, memory_critical_mb=1.5)
 
         self.assertEqual(analysis.status, "critical")
 
@@ -415,7 +435,7 @@ Old iPad (17.0) (DEAD-BEEF)
 
         self.assertTrue(has_allocations_evidence(xml))
         self.assertEqual(analysis.live_memory_mb, 31.0)
-        self.assertEqual(analysis.peak_memory_mb, 70.5)
+        self.assertEqual(analysis.persistent_memory_mb, 70.5)
         categories = {category.type: category for category in analysis.top_allocations}
         self.assertEqual(categories["SWDestinyTrades.CardDTO"].live_count, 1853)
         self.assertEqual(categories["VM: ImageIO_AppleJPEG_Data"].live_bytes, 4194304)
@@ -689,17 +709,17 @@ Old iPad (17.0) (DEAD-BEEF)
 
     def test_compare_allocation_analyses_reports_delta(self) -> None:
         baseline = parse_allocations(
-            "<row><type>Buffer</type><live-bytes>1048576</live-bytes><live-count>1</live-count><total-bytes>1048576</total-bytes><total-count>1</total-count></row><peak-memory>10 mb</peak-memory>"
+            "<row><type>Buffer</type><live-bytes>1048576</live-bytes><live-count>1</live-count><total-bytes>1048576</total-bytes><total-count>1</total-count></row>"
         )
         candidate = parse_allocations(
-            "<row><type>Buffer</type><live-bytes>3145728</live-bytes><live-count>3</live-count><total-bytes>3145728</total-bytes><total-count>3</total-count></row><peak-memory>14 mb</peak-memory>"
+            "<row><type>Buffer</type><live-bytes>3145728</live-bytes><live-count>3</live-count><total-bytes>3145728</total-bytes><total-count>3</total-count></row>"
         )
 
         output = compare_allocation_analyses(baseline, candidate, "com.example.app")
 
         self.assertIn("Memory Trace Comparison", output)
-        self.assertIn("+4MB (regression)", output)
-        self.assertIn("+2MB (regression)", output)
+        self.assertIn("**Persistent delta:** +2MB (regression)", output)
+        self.assertIn("**Live delta:** +2MB (regression)", output)
 
     def test_compare_time_profile_analyses_reports_improvement(self) -> None:
         baseline = parse_time_profiler(_time_profile_single_sample("Work.run", weight_ns=120_000_000))

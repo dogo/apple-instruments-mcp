@@ -34,7 +34,7 @@ def parse_allocations(
     memory_cache_warning_mb: float = 150,
 ) -> AllocationAnalysis:
     categories: list[AllocationCategory] = []
-    peak_mb = 0.0
+    persistent_mb: float | None = None
     live_mb = 0.0
 
     try:
@@ -90,15 +90,15 @@ def parse_allocations(
         else:
             live_mb = sum(category.live_bytes for category in categories) / 1_048_576
 
-        peak_source = (
+        persistent_source = (
             vm_total
             if vm_total is not None
             else heap_and_vm_total
             if heap_and_vm_total is not None
             else heap_total
         )
-        if peak_source is not None:
-            peak_mb = peak_source / 1_048_576
+        if persistent_source is not None:
+            persistent_mb = persistent_source / 1_048_576
 
     for match in re.finditer(r"<row>([\s\S]*?)</row>", xml_content):
         row = match.group(1)
@@ -124,27 +124,25 @@ def parse_allocations(
             )
         )
 
-    peak_match = re.search(r"peak[^>]*memory[^>]*>([0-9.]+)\s*(mb|kb)?", xml_content, re.IGNORECASE)
-    if peak_match and peak_mb == 0:
-        peak_mb = float(peak_match.group(1))
-        if peak_match.group(2) and peak_match.group(2).lower() == "kb":
-            peak_mb /= 1024
-    elif peak_mb == 0:
-        peak_mb = live_mb * 1.3
+    recommendations: list[str] = []
+    if persistent_mb is None:
+        persistent_mb = live_mb
+        recommendations.append(
+            "No persistent total row was exported; memory shown is the sum of the listed categories."
+        )
 
     categories.sort(key=lambda category: category.live_bytes, reverse=True)
     status: Status = (
-        "critical" if peak_mb > memory_critical_mb else "warning" if peak_mb > memory_warning_mb else "good"
+        "critical" if persistent_mb > memory_critical_mb else "warning" if persistent_mb > memory_warning_mb else "good"
     )
 
     if status == "good":
-        summary = f"✅ Peak memory {peak_mb:.1f}MB - healthy."
+        summary = f"✅ Persistent memory {persistent_mb:.1f}MB at end of trace - healthy."
     elif status == "warning":
-        summary = f"⚠️ Peak memory {peak_mb:.1f}MB - monitor on older devices."
+        summary = f"⚠️ Persistent memory {persistent_mb:.1f}MB at end of trace - monitor on older devices."
     else:
-        summary = f"🔴 Peak memory {peak_mb:.1f}MB - high risk of jetsam kill on iPhone with 3GB RAM."
+        summary = f"🔴 Persistent memory {persistent_mb:.1f}MB at end of trace - high risk of jetsam kill on iPhone with 3GB RAM."
 
-    recommendations: list[str] = []
     if any("uiimage" in category.type.lower() for category in categories):
         recommendations.append("Downscale images before storing in memory. Use ImageIO for thumbnail generation.")
     if any("imageio" in category.type.lower() or "cg image" in category.type.lower() for category in categories):
@@ -156,12 +154,12 @@ def parse_allocations(
             "Inspect VM categories separately from heap objects; large VM regions often point to image, layer, "
             "or mapped-file pressure."
         )
-    if peak_mb > memory_cache_warning_mb:
+    if persistent_mb > memory_cache_warning_mb:
         recommendations.append("Subscribe to UIApplicationDidReceiveMemoryWarningNotification and release caches.")
     recommendations.append("Use Xcode Memory Gauge during testing. Target < 50MB for typical use, < 120MB peak.")
 
     return AllocationAnalysis(
-        peak_memory_mb=round(peak_mb, 1),
+        persistent_memory_mb=round(persistent_mb, 1),
         live_memory_mb=round(live_mb, 1),
         status=status,
         top_allocations=categories[:15],
@@ -174,7 +172,7 @@ def format_allocations(analysis: AllocationAnalysis, bundle_id: str) -> str:
     lines = [
         f"# Memory Allocations - {bundle_id}",
         f"\n{analysis.summary}",
-        f"\n**Peak:** {analysis.peak_memory_mb}MB | **Live:** {analysis.live_memory_mb}MB",
+        f"\n**Persistent memory (end of trace):** {analysis.persistent_memory_mb}MB | **Live heap:** {analysis.live_memory_mb}MB",
         "\n## Top Allocations by Type",
     ]
     if not analysis.top_allocations:
@@ -198,7 +196,7 @@ def format_allocations(analysis: AllocationAnalysis, bundle_id: str) -> str:
 
 
 def compare_allocation_analyses(baseline: AllocationAnalysis, candidate: AllocationAnalysis, target_name: str) -> str:
-    peak_delta = candidate.peak_memory_mb - baseline.peak_memory_mb
+    persistent_delta = candidate.persistent_memory_mb - baseline.persistent_memory_mb
     live_delta = candidate.live_memory_mb - baseline.live_memory_mb
     baseline_types = {category.type: category.live_bytes for category in baseline.top_allocations}
     candidate_types = {category.type: category.live_bytes for category in candidate.top_allocations}
@@ -211,9 +209,9 @@ def compare_allocation_analyses(baseline: AllocationAnalysis, candidate: Allocat
     lines = [
         f"# Memory Trace Comparison - {target_name}",
         "",
-        f"**Baseline peak:** {baseline.peak_memory_mb}MB",
-        f"**Candidate peak:** {candidate.peak_memory_mb}MB",
-        f"**Peak delta:** {format_delta(round(peak_delta, 2), 'MB')}",
+        f"**Baseline persistent memory:** {baseline.persistent_memory_mb}MB",
+        f"**Candidate persistent memory:** {candidate.persistent_memory_mb}MB",
+        f"**Persistent delta:** {format_delta(round(persistent_delta, 2), 'MB')}",
         f"**Live delta:** {format_delta(round(live_delta, 2), 'MB')}",
         "",
         "## Changed Allocation Types",

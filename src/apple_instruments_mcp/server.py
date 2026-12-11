@@ -118,9 +118,9 @@ LaunchGoodMs = Annotated[float, Field(ge=0, description="Launch time below this 
 LaunchCriticalMs = Annotated[float, Field(ge=0, description="Launch time at or above this value is reported as critical.")]
 OffenderWarningMs = Annotated[float, Field(ge=0, description="Launch offender self-time above this value is a warning.")]
 OffenderCriticalMs = Annotated[float, Field(ge=0, description="Launch offender self-time above this value is critical.")]
-MemoryWarningMb = Annotated[float, Field(ge=0, description="Peak memory above this value is a warning.")]
-MemoryCriticalMb = Annotated[float, Field(ge=0, description="Peak memory above this value is critical.")]
-MemoryCacheWarningMb = Annotated[float, Field(ge=0, description="Peak memory above this value suggests cache release recommendations.")]
+MemoryWarningMb = Annotated[float, Field(ge=0, description="Persistent memory at end of trace above this value is a warning.")]
+MemoryCriticalMb = Annotated[float, Field(ge=0, description="Persistent memory at end of trace above this value is critical.")]
+MemoryCacheWarningMb = Annotated[float, Field(ge=0, description="Persistent memory at end of trace above this value suggests cache release recommendations.")]
 LeakCriticalCount = Annotated[int, Field(ge=0, description="Leak count above this value is critical.")]
 TotalCpuGoodMs = Annotated[
     float,
