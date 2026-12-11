@@ -953,6 +953,7 @@ async def analyze_time_profiler(
         )
     except ValueError as error:
         return f"Invalid target: {error}"
+    dsym_path = (dsym_path or "").strip() or None
     binaries = _split_user_binaries(user_binaries)
     pipeline = (
         build_time_profile_symbolicated_pipeline(
@@ -1017,6 +1018,7 @@ async def analyze_time_profiler_trace(
         ("scope_start_ms", scope_start_ms, "scope_end_ms", scope_end_ms or None),
     ):
         return error
+    dsym_path = (dsym_path or "").strip() or None
     binaries = _split_user_binaries(user_binaries)
     pipeline = (
         build_time_profile_symbolicated_pipeline(

@@ -1622,6 +1622,24 @@ class RecordingTargetValidationTests(unittest.TestCase):
         self.assertIn("Invalid target:", both_targets)
         self.assertIn("Invalid target:", bad_args)
 
+    def test_blank_dsym_path_is_treated_as_absent(self) -> None:
+        from apple_instruments_mcp import server
+
+        seen: dict[str, object] = {}
+
+        async def fake_analyze_existing(*args, async_pipeline=None, **kwargs):  # noqa: ARG001
+            seen["pipeline"] = async_pipeline
+            return "ok"
+
+        with mock.patch.object(server, "analyze_existing", side_effect=fake_analyze_existing):
+            asyncio.run(server.analyze_time_profiler_trace(trace_path="/x.trace", dsym_path="   "))
+            blank = seen["pipeline"]
+            asyncio.run(server.analyze_time_profiler_trace(trace_path="/x.trace", dsym_path=" /tmp/App.dSYM "))
+            real = seen["pipeline"]
+
+        self.assertIsNone(blank)
+        self.assertIsNotNone(real)
+
     def test_profile_ios_app_passes_launch_args(self) -> None:
         from apple_instruments_mcp import server
 
