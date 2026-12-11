@@ -2626,11 +2626,6 @@ class DoctorToolTests(unittest.TestCase):
     ) -> str:
         from apple_instruments_mcp import server
 
-        async def fake_devices():
-            if list_devices_error is not None:
-                raise list_devices_error
-            return list_devices_output
-
         async def fake_templates():
             if list_templates_error is not None:
                 raise list_templates_error
@@ -2642,12 +2637,15 @@ class DoctorToolTests(unittest.TestCase):
             return list_instruments_output
 
         async def fake_probe():
-            return probe_finding
+            if probe_finding is not None:
+                return None, probe_finding
+            if list_devices_error is not None:
+                return None, PreflightFinding("warning", f"`xctrace list devices` failed: {list_devices_error}")
+            return list_devices_output, None
 
         with (
             mock.patch.object(server, "run_command", side_effect=run_command_side_effect),
-            mock.patch.object(server, "probe_xctrace_health", side_effect=fake_probe),
-            mock.patch.object(server, "xctrace_list_devices", side_effect=fake_devices),
+            mock.patch.object(server, "_probe_xctrace_devices", side_effect=fake_probe),
             mock.patch.object(server, "xctrace_list_templates", side_effect=fake_templates),
             mock.patch.object(server, "xctrace_list_instruments", side_effect=fake_instruments),
         ):
@@ -2753,7 +2751,8 @@ class DoctorToolTests(unittest.TestCase):
         from apple_instruments_mcp.analysis.xctrace import PreflightFinding
 
         async def fake_probe():
-            return PreflightFinding(
+            listings_called["devices"] += 1
+            return None, PreflightFinding(
                 "blocker",
                 "`xctrace list devices` did not respond within 5s.",
                 ("Stop only a hung xctrace process you own, then retry.",),
@@ -2761,7 +2760,7 @@ class DoctorToolTests(unittest.TestCase):
 
         with (
             mock.patch.object(server, "run_command", side_effect=fake_run),
-            mock.patch.object(server, "probe_xctrace_health", side_effect=fake_probe),
+            mock.patch.object(server, "_probe_xctrace_devices", side_effect=fake_probe),
             mock.patch.object(server, "xctrace_list_devices", side_effect=counting_devices),
             mock.patch.object(server, "xctrace_list_templates", side_effect=counting_templates),
             mock.patch.object(server, "xctrace_list_instruments", side_effect=counting_instruments),
@@ -2775,7 +2774,37 @@ class DoctorToolTests(unittest.TestCase):
         self.assertIn("\n  - Stop only a hung xctrace process you own", output)
         self.assertNotIn("-   - Stop only a hung xctrace process you own", output)
         # A blocker probe is a hard stop — listings must not be queried.
-        self.assertEqual(listings_called, {"devices": 0, "templates": 0, "instruments": 0})
+        # The probe itself is the only devices listing.
+        self.assertEqual(listings_called, {"devices": 1, "templates": 0, "instruments": 0})
+
+    def test_doctor_lists_devices_once_and_reports_its_failure_once(self) -> None:
+        from apple_instruments_mcp import server
+
+        def run(fail_devices: bool) -> tuple[int, str]:
+            calls: list[tuple[str, ...]] = []
+
+            async def fake_run(*args, timeout=None):  # noqa: ARG001
+                calls.append(args)
+                if args[1:4] == ("xctrace", "list", "devices"):
+                    if fail_devices:
+                        raise RuntimeError("Command exited with status 1: devices boom")
+                    return "== Devices ==\nMac\n"
+                return "x\n"
+
+            with (
+                mock.patch.object(xctrace_module, "run_command", side_effect=fake_run),
+                mock.patch.object(server, "run_command", side_effect=fake_run),
+            ):
+                output = asyncio.run(server.doctor_report())
+            return sum(1 for a in calls if a[1:4] == ("xctrace", "list", "devices")), output
+
+        count, output = run(fail_devices=False)
+        self.assertEqual(count, 1)
+        self.assertIn("- **devices**: 1", output)
+
+        count, output = run(fail_devices=True)
+        self.assertEqual(count, 1)
+        self.assertEqual(output.count("devices boom"), 1)
 
     def test_partial_failure_still_reports_what_worked(self) -> None:
         async def fake_run(*args, **kwargs):  # noqa: ARG001

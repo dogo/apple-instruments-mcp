@@ -40,7 +40,6 @@ from apple_instruments_mcp.analysis import (
     parse_time_profiler,
     parse_xctrace_listing,
     preset_names,
-    probe_xctrace_health,
     run_analysis,
     run_command,
     run_preset_analysis,
@@ -54,6 +53,7 @@ from apple_instruments_mcp.analysis import (
 from apple_instruments_mcp.analysis import (
     list_templates as xctrace_list_templates,
 )
+from apple_instruments_mcp.analysis.xctrace import _probe_xctrace_devices
 
 mcp = FastMCP(
     name="apple-instruments-mcp",
@@ -335,7 +335,7 @@ async def doctor_report() -> str:
     except Exception as exc:
         problems.append(f"`xctrace version` failed: {exc}")
 
-    finding = await probe_xctrace_health()
+    devices_output, finding = await _probe_xctrace_devices()
     if finding is not None:
         marker = "blocker" if finding.severity == "blocker" else "warning"
         destination = problems if finding.severity == "blocker" else warnings
@@ -344,12 +344,14 @@ async def doctor_report() -> str:
 
     if finding is None or finding.severity != "blocker":
         for label, fetch in (
-            ("devices", xctrace_list_devices),
+            ("devices", None),  # reuse the probe's listing instead of running it twice
             ("templates", xctrace_list_templates),
             ("instruments", xctrace_list_instruments),
         ):
+            if fetch is None and devices_output is None:
+                continue  # the probe's own failure is already reported above
             try:
-                output = await fetch()
+                output = await fetch() if fetch is not None else (devices_output or "")
                 facts[label] = str(count_xctrace_listing_items(output))
                 if label == "devices":
                     sections = parse_xctrace_listing(output)
