@@ -721,6 +721,14 @@ Old iPad (17.0) (DEAD-BEEF)
         self.assertIn("**Persistent delta:** +2MB (regression)", output)
         self.assertIn("**Live delta:** +2MB (regression)", output)
 
+    def test_format_delta_zero_is_unchanged(self) -> None:
+        from apple_instruments_mcp.analysis.severity import format_delta
+
+        self.assertEqual(format_delta(0, "ms"), "0ms (unchanged)")
+        self.assertEqual(format_delta(0.0, "MB", lower_is_better=False), "0MB (unchanged)")
+        self.assertEqual(format_delta(5, "ms"), "+5ms (regression)")
+        self.assertEqual(format_delta(-5, "ms"), "-5ms (improvement)")
+
     def test_compare_time_profile_analyses_reports_improvement(self) -> None:
         baseline = parse_time_profiler(_time_profile_single_sample("Work.run", weight_ns=120_000_000))
         candidate = parse_time_profiler(_time_profile_single_sample("Work.run", weight_ns=80_000_000))

@@ -90,6 +90,8 @@ def get_hot_method_suggestion(symbol: str) -> str | None:
 
 
 def format_delta(value: float, unit: str, lower_is_better: bool = True) -> str:
+    if value == 0:
+        return f"0{unit} (unchanged)"
     direction = "regression" if (value > 0 and lower_is_better) or (value < 0 and not lower_is_better) else "improvement"
     sign = "+" if value > 0 else ""
     return f"{sign}{value:g}{unit} ({direction})"
