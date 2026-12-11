@@ -361,6 +361,29 @@ Run the MCP server locally:
 python -m apple_instruments_mcp
 ```
 
+### Supporting a new Xcode version
+
+The XML that `xctrace export` produces can change between Xcode releases. The format depends on the Xcode that **exports** the trace, not the one that recorded it: Xcode 26.6 and 27.2 export the same `.trace` with different Time Profiler / App Launch backtrace layouts. Each known format is an adapter in `src/apple_instruments_mcp/analysis/xcode/` (`v26.py`, `v27.py`). At runtime the server reads `xcrun xcodebuild -version` (which honors `DEVELOPER_DIR`) and uses the newest adapter not newer than that Xcode. `doctor` shows the adapter in use as `xctrace_adapter`. An Xcode major without its own adapter still works with the closest one, but every report is marked low confidence until an adapter is registered.
+
+Install the new Xcode side by side (no need to change `xcode-select`), then:
+
+1. **Capture fixtures.** The script exports five source traces from the repository root: `time.trace`, `app-launch.trace`, `allocations.trace`, `leaks.trace`, `network.trace`. They are git-ignored, so record them with Instruments first if you do not have them locally, or point `--traces-dir` at a folder that has them.
+
+   ```bash
+   DEVELOPER_DIR=/Applications/Xcode-28.app/Contents/Developer \
+     .venv/bin/python scripts/capture_xctrace_fixtures.py
+   ```
+
+   This writes `tests/fixtures/xcode-<major>.<minor>/`: the first 200 rows of each export plus a `manifest.json` with the Xcode and xctrace versions. Socket addresses become documentation addresses (`192.0.2.x`, `2001:db8::x`), home-folder paths become `/Users/user`, and the script refuses socket formats it does not recognize. Fixtures are public, so review the diff before committing anyway.
+
+2. **Run the tests.** `RealExportFixtureTests` runs every parser over every `tests/fixtures/xcode-*/` folder with the adapter its manifest selects. A failing subtest names the Xcode version and the family whose format changed.
+
+3. **Register an adapter for the new major.**
+   - Format changed: diff the failing family's XML against the previous Xcode's fixture, add `vNN.py` overriding only what changed (add the method to `XcodeAdapter` in `base.py` if it is a new kind of difference), and append it to `ADAPTERS` in `xcode/__init__.py`.
+   - Nothing changed: still add `vNN.py`, subclassing the previous adapter with only `name` and `min_version`, and append it to `ADAPTERS`. That marks the version as tested.
+
+   Run the tests again; every `xcode-*` folder must pass.
+
 ### Releasing
 
 Releases are published to PyPI through GitHub Actions trusted publishing — no API tokens stored in the repo. Steps:
