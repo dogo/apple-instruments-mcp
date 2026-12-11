@@ -1,0 +1,204 @@
+<?xml version="1.0"?>
+<trace-query-result>
+<node xpath='//trace-toc[1]/run[1]/tracks[1]/track[1]/details[1]/detail[1]'><row category="destroyed event" persistent-bytes="0" count-persistent="0" total-bytes="0" transient-bytes="0" count-events="0" count-transient="0" count-total="0"/>
+<row category="All Heap &amp; Anonymous VM" persistent-bytes="43207888" count-persistent="189754" total-bytes="981356224" transient-bytes="938148336" count-events="17525372" count-transient="8677823" count-total="8867577"/>
+<row category="All Heap Allocations" persistent-bytes="32476368" count-persistent="189648" total-bytes="917933760" transient-bytes="885457392" count-events="17523678" count-transient="8677029" count-total="8866677"/>
+<row category="All Anonymous VM" persistent-bytes="10731520" count-persistent="106" total-bytes="63422464" transient-bytes="52690944" count-events="1694" count-transient="794" count-total="900"/>
+<row category="All VM Regions" persistent-bytes="73875456" count-persistent="134" total-bytes="160661504" transient-bytes="86786048" count-events="1896" count-transient="881" count-total="1015"/>
+<row category="Malloc 320 Bytes" persistent-bytes="652160" count-persistent="2038" total-bytes="5413120" transient-bytes="4760960" count-events="31353" count-transient="14878" count-total="16916"/>
+<row category="Malloc 192 Bytes" persistent-bytes="423168" count-persistent="2204" total-bytes="1588608" transient-bytes="1165440" count-events="13482" count-transient="6070" count-total="8274"/>
+<row category="Malloc 640 Bytes" persistent-bytes="206720" count-persistent="323" total-bytes="952960" transient-bytes="746240" count-events="2605" count-transient="1166" count-total="1489"/>
+<row category="Malloc 48 Bytes" persistent-bytes="712080" count-persistent="14835" total-bytes="49882656" transient-bytes="49170576" count-events="2060726" count-transient="1024387" count-total="1039222"/>
+<row category="Malloc 16 Bytes" persistent-bytes="158032" count-persistent="9877" total-bytes="25739968" transient-bytes="25581936" count-events="3204163" count-transient="1598871" count-total="1608748"/>
+<row category="Malloc 32 Bytes" persistent-bytes="1204320" count-persistent="37635" total-bytes="23711136" transient-bytes="22506816" count-events="1441378" count-transient="703338" count-total="740973"/>
+<row category="Malloc 256 Bytes" persistent-bytes="526848" count-persistent="2058" total-bytes="2364416" transient-bytes="1837568" count-events="16278" count-transient="7178" count-total="9236"/>
+<row category="Malloc 896 Bytes" persistent-bytes="252672" count-persistent="282" total-bytes="1215872" transient-bytes="963200" count-events="2365" count-transient="1075" count-total="1357"/>
+<row category="Malloc 2,50 KiB" persistent-bytes="184320" count-persistent="72" total-bytes="3568640" transient-bytes="3384320" count-events="2691" count-transient="1322" count-total="1394"/>
+<row category="Malloc 64 Bytes" persistent-bytes="517184" count-persistent="8081" total-bytes="5445440" transient-bytes="4928256" count-events="160168" count-transient="77004" count-total="85085"/>
+<row category="Malloc 128 Bytes" persistent-bytes="546176" count-persistent="4267" total-bytes="6206080" transient-bytes="5659904" count-events="91507" count-transient="44218" count-total="48485"/>
+<row category="Malloc 384 Bytes" persistent-bytes="302976" count-persistent="789" total-bytes="3481344" transient-bytes="3178368" count-events="17208" count-transient="8277" count-total="9066"/>
+<row category="Malloc 112 Bytes" persistent-bytes="267344" count-persistent="2387" total-bytes="2024960" transient-bytes="1757616" count-events="33328" count-transient="15693" count-total="18080"/>
+<row category="Malloc 80 Bytes" persistent-bytes="1001360" count-persistent="12517" total-bytes="4556400" transient-bytes="3555040" count-events="99435" count-transient="44438" count-total="56955"/>
+<row category="Malloc 768 Bytes" persistent-bytes="234240" count-persistent="305" total-bytes="1862400" transient-bytes="1628160" count-events="4452" count-transient="2120" count-total="2425"/>
+<row category="Malloc 224 Bytes" persistent-bytes="1200640" count-persistent="5360" total-bytes="55584704" transient-bytes="54384064" count-events="490849" count-transient="242786" count-total="248146"/>
+<row category="Malloc 512 Bytes" persistent-bytes="411136" count-persistent="803" total-bytes="3012096" transient-bytes="2600960" count-events="10783" count-transient="5080" count-total="5883"/>
+<row category="Malloc 160 Bytes" persistent-bytes="237280" count-persistent="1483" total-bytes="5785120" transient-bytes="5547840" count-events="69821" count-transient="34674" count-total="36157"/>
+<row category="Malloc 6,00 KiB" persistent-bytes="55296" count-persistent="9" total-bytes="1634304" transient-bytes="1579008" count-events="517" count-transient="257" count-total="266"/>
+<row category="Malloc 1,25 KiB" persistent-bytes="294400" count-persistent="230" total-bytes="3082240" transient-bytes="2787840" count-events="4547" count-transient="2178" count-total="2408"/>
+<row category="Malloc 96 Bytes" persistent-bytes="349536" count-persistent="3641" total-bytes="3891744" transient-bytes="3542208" count-events="75753" count-transient="36898" count-total="40539"/>
+<row category="pthread_mutex_t" persistent-bytes="320" count-persistent="5" total-bytes="320" transient-bytes="0" count-events="5" count-transient="0" count-total="5"/>
+<row category="wireless_diagnostics::google::protobuf::(anonymous namespace)::GeneratedMessageFactory" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::SourceCodeInfo_Location" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="Malloc 2,00 KiB" persistent-bytes="624640" count-persistent="305" total-bytes="3522560" transient-bytes="2897920" count-events="3124" count-transient="1415" count-total="1720"/>
+<row category="Malloc 1,00 KiB" persistent-bytes="436224" count-persistent="426" total-bytes="4620288" transient-bytes="4184064" count-events="8570" count-transient="4086" count-total="4512"/>
+<row category="Malloc 448 Bytes" persistent-bytes="264768" count-persistent="591" total-bytes="1375360" transient-bytes="1110592" count-events="5435" count-transient="2479" count-total="3070"/>
+<row category="Malloc 4,00 KiB" persistent-bytes="577536" count-persistent="141" total-bytes="3915776" transient-bytes="3338240" count-events="1766" count-transient="815" count-total="956"/>
+<row category="Malloc 3,00 KiB" persistent-bytes="107520" count-persistent="35" total-bytes="635904" transient-bytes="528384" count-events="370" count-transient="172" count-total="207"/>
+<row category="Malloc 1,75 KiB" persistent-bytes="267008" count-persistent="149" total-bytes="2938880" transient-bytes="2671872" count-events="3130" count-transient="1491" count-total="1640"/>
+<row category="Malloc 1,50 KiB" persistent-bytes="82944" count-persistent="54" total-bytes="3494400" transient-bytes="3411456" count-events="4466" count-transient="2221" count-total="2275"/>
+<row category="Malloc 7,00 KiB" persistent-bytes="258048" count-persistent="36" total-bytes="1118208" transient-bytes="860160" count-events="276" count-transient="120" count-total="156"/>
+<row category="Malloc 3,50 KiB" persistent-bytes="204288" count-persistent="57" total-bytes="322560" transient-bytes="118272" count-events="123" count-transient="33" count-total="90"/>
+<row category="Malloc 16,00 KiB" persistent-bytes="4276224" count-persistent="261" total-bytes="18268160" transient-bytes="13991936" count-events="1963" count-transient="854" count-total="1115"/>
+<row category="Malloc 32,00 KiB" persistent-bytes="0" count-persistent="0" total-bytes="98205696" transient-bytes="98205696" count-events="5989" count-transient="2997" count-total="2997"/>
+<row category="awd::profile::TriggerSource" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::GregorianCalendar" persistent-bytes="640" count-persistent="2" total-bytes="640" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="icu::number::impl::ConstantMultiFieldModifier" persistent-bytes="1280" count-persistent="4" total-bytes="1280" transient-bytes="0" count-events="4" count-transient="0" count-total="4"/>
+<row category="wireless_diagnostics::google::protobuf::EnumDescriptorProto" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::ServiceDescriptorProto" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::BedfTreeNode" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::ProcessingRule" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::MethodDescriptorProto" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::metrics::SimpleMetric" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::FileDescriptorProto" persistent-bytes="224" count-persistent="1" total-bytes="224" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="SVGNode" persistent-bytes="6720" count-persistent="132" total-bytes="7616" transient-bytes="896" count-events="188" count-transient="28" count-total="160"/>
+<row category="SVGAttributeMap" persistent-bytes="21008" count-persistent="460" total-bytes="38928" transient-bytes="17920" count-events="1580" count-transient="560" count-total="1020"/>
+<row category="wireless_diagnostics::google::protobuf::FieldDescriptorProto" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::MethodOptions" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::ServiceOptions" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::EnumValueOptions" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::EnumOptions" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="SVGDocument" persistent-bytes="1936" count-persistent="41" total-bytes="1936" transient-bytes="0" count-events="41" count-transient="0" count-total="41"/>
+<row category="awd::profile::LogParameter" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::ConfigurationParameter" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::AggregationSpec" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::TaskingCriteria" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="std::__1::__shared_ptr_pointer&lt;CEM::ReadOnlyFile&lt;unsigned char&gt;*, std::__1::shared_ptr&lt;CEM::ReadOnlyFile&lt;unsigned char&gt;&gt;::__shared_ptr_default_delete&lt;CEM::ReadOnlyFile&lt;unsigned char&gt;, CEM::ReadOnlyFile&lt;unsigned char&gt;&gt;, std::__1::allocator&lt;CEM::ReadOnlyFile&lt;unsigned char&gt;&gt;&gt;" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::ConditionClause" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::Log" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::UninterpretedOption_NamePart" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::EnumValueDescriptorProto" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::FileDescriptorSet" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::SourceCodeInfo" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::BedfConfig" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::MetricFileSpec" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="@autoreleasepool content" persistent-bytes="24576" count-persistent="6" total-bytes="1699840" transient-bytes="1675264" count-events="824" count-transient="409" count-total="415"/>
+<row category="Malloc 8,00 KiB" persistent-bytes="884736" count-persistent="108" total-bytes="5013504" transient-bytes="4128768" count-events="1110" count-transient="504" count-total="612"/>
+<row category="Malloc 10,00 KiB" persistent-bytes="194560" count-persistent="19" total-bytes="4444160" transient-bytes="4249600" count-events="848" count-transient="415" count-total="434"/>
+<row category="TTenuousComponentFont" persistent-bytes="29568" count-persistent="33" total-bytes="29568" transient-bytes="0" count-events="33" count-transient="0" count-total="33"/>
+<row category="wireless_diagnostics::google::protobuf::DescriptorProto" persistent-bytes="160" count-persistent="1" total-bytes="160" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::Profile" persistent-bytes="160" count-persistent="1" total-bytes="160" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="HTTPConnectionCache" persistent-bytes="160" count-persistent="1" total-bytes="160" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="TTrueTypeScaler" persistent-bytes="1344" count-persistent="7" total-bytes="1344" transient-bytes="0" count-events="7" count-transient="0" count-total="7"/>
+<row category="SVGRootNode" persistent-bytes="4160" count-persistent="13" total-bytes="4160" transient-bytes="0" count-events="13" count-transient="0" count-total="13"/>
+<row category="XTubeManager" persistent-bytes="384" count-persistent="2" total-bytes="384" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="TGlyphOutlineDictionaryCache&lt;unsigned short, 64ul, 512ul&gt;" persistent-bytes="1152" count-persistent="6" total-bytes="1152" transient-bytes="0" count-events="6" count-transient="0" count-total="6"/>
+<row category="TubeManager" persistent-bytes="192" count-persistent="1" total-bytes="192" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::SimpleDateFormat" persistent-bytes="448" count-persistent="1" total-bytes="448" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::FieldOptions" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::UninterpretedOption" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::ComponentConfiguration" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::TriggerProcessingRule" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="QCoreSchedulingSet" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::MessageOptions" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::TypeVariant" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::Condition" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::EncodedDescriptorDatabase" persistent-bytes="112" count-persistent="1" total-bytes="112" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::FileOptions" persistent-bytes="112" count-persistent="1" total-bytes="112" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="SVGAttribute" persistent-bytes="104384" count-persistent="1887" total-bytes="142272" transient-bytes="37888" count-events="4255" count-transient="1184" count-total="3071"/>
+<row category="IIOXPCClient" persistent-bytes="112" count-persistent="1" total-bytes="112" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="SVGPaint" persistent-bytes="7680" count-persistent="123" total-bytes="10368" transient-bytes="2688" count-events="291" count-transient="84" count-total="207"/>
+<row category="THVARTable" persistent-bytes="896" count-persistent="7" total-bytes="896" transient-bytes="0" count-events="7" count-transient="0" count-total="7"/>
+<row category="awd::profile::DeviceConfiguration" persistent-bytes="224" count-persistent="1" total-bytes="224" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="TTrueTypeDataForkFont" persistent-bytes="2016" count-persistent="9" total-bytes="2016" transient-bytes="0" count-events="9" count-transient="0" count-total="9"/>
+<row category="TTrueTypeFontDataHandler" persistent-bytes="224" count-persistent="1" total-bytes="224" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::Metric" persistent-bytes="160" count-persistent="1" total-bytes="160" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="SVGPath" persistent-bytes="4608" count-persistent="68" total-bytes="6432" transient-bytes="1824" count-events="182" count-transient="57" count-total="125"/>
+<row category="Malloc 5,00 KiB" persistent-bytes="389120" count-persistent="76" total-bytes="7331840" transient-bytes="6942720" count-events="2779" count-transient="1356" count-total="1432"/>
+<row category="SVGShapeNode" persistent-bytes="8832" count-persistent="23" total-bytes="8832" transient-bytes="0" count-events="23" count-transient="0" count-total="23"/>
+<row category="BinaryCookieStorage" persistent-bytes="384" count-persistent="1" total-bytes="384" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="wireless_diagnostics::google::protobuf::DescriptorProto_ExtensionRange" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="awd::profile::TimerSpec" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="TFileDataReference" persistent-bytes="384" count-persistent="3" total-bytes="384" transient-bytes="0" count-events="3" count-transient="0" count-total="3"/>
+<row category="TSplicedFont" persistent-bytes="14720" count-persistent="23" total-bytes="14720" transient-bytes="0" count-events="23" count-transient="0" count-total="23"/>
+<row category="SVGPathCommand" persistent-bytes="36768" count-persistent="904" total-bytes="36768" transient-bytes="0" count-events="904" count-transient="0" count-total="904"/>
+<row category="TFileFragmentCache" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::Locale" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="std::__1::__shared_ptr_emplace&lt;__CFURLCache, std::__1::allocator&lt;__CFURLCache&gt;&gt;" persistent-bytes="1536" count-persistent="2" total-bytes="1536" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="TFPFont" persistent-bytes="8704" count-persistent="17" total-bytes="8704" transient-bytes="0" count-events="17" count-transient="0" count-total="17"/>
+<row category="Malloc 12,00 KiB" persistent-bytes="98304" count-persistent="8" total-bytes="774144" transient-bytes="675840" count-events="112" count-transient="55" count-total="63"/>
+<row category="Malloc 20,00 KiB" persistent-bytes="409600" count-persistent="20" total-bytes="6594560" transient-bytes="6184960" count-events="623" count-transient="302" count-total="322"/>
+<row category="Malloc 48,00 KiB" persistent-bytes="344064" count-persistent="7" total-bytes="12484608" transient-bytes="12140544" count-events="501" count-transient="247" count-total="254"/>
+<row category="Malloc 14,00 KiB" persistent-bytes="172032" count-persistent="12" total-bytes="1591296" transient-bytes="1419264" count-events="210" count-transient="99" count-total="111"/>
+<row category="Malloc 28,00 KiB" persistent-bytes="143360" count-persistent="5" total-bytes="516096" transient-bytes="372736" count-events="31" count-transient="13" count-total="18"/>
+<row category="Malloc 144,00 KiB" persistent-bytes="147456" count-persistent="1" total-bytes="737280" transient-bytes="589824" count-events="9" count-transient="4" count-total="5"/>
+<row category="Malloc 80,00 KiB" persistent-bytes="163840" count-persistent="2" total-bytes="13844480" transient-bytes="13680640" count-events="336" count-transient="167" count-total="169"/>
+<row category="Malloc 128,00 KiB" persistent-bytes="524288" count-persistent="4" total-bytes="1310720" transient-bytes="786432" count-events="11" count-transient="6" count-total="10"/>
+<row category="Malloc 512,00 KiB" persistent-bytes="524288" count-persistent="1" total-bytes="16777216" transient-bytes="16252928" count-events="60" count-transient="31" count-total="32"/>
+<row category="Malloc 64,00 KiB" persistent-bytes="131072" count-persistent="2" total-bytes="1376256" transient-bytes="1245184" count-events="35" count-transient="19" count-total="21"/>
+<row category="std::__1::__shared_ptr_pointer&lt;MCacheData*, std::__1::shared_ptr&lt;MCacheData&gt;::__shared_ptr_default_delete&lt;MCacheData, MCacheData&gt;, std::__1::allocator&lt;MCacheData&gt;&gt;" persistent-bytes="224" count-persistent="7" total-bytes="224" transient-bytes="0" count-events="7" count-transient="0" count-total="7"/>
+<row category="icu::UnicodeSet" persistent-bytes="2912" count-persistent="13" total-bytes="2912" transient-bytes="0" count-events="13" count-transient="0" count-total="13"/>
+<row category="icu::RegexPattern" persistent-bytes="448" count-persistent="2" total-bytes="448" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="cacheStrike" persistent-bytes="336" count-persistent="7" total-bytes="336" transient-bytes="0" count-events="7" count-transient="0" count-total="7"/>
+<row category="icu::UVector" persistent-bytes="96" count-persistent="2" total-bytes="96" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="icu::RegexMatcher" persistent-bytes="768" count-persistent="2" total-bytes="768" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="TBaseFont" persistent-bytes="1280" count-persistent="2" total-bytes="1280" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="icu::UVector64" persistent-bytes="128" count-persistent="4" total-bytes="128" transient-bytes="0" count-events="4" count-transient="0" count-total="4"/>
+<row category="icu::UVector32" persistent-bytes="64" count-persistent="2" total-bytes="64" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="(anonymous namespace)::EMA" persistent-bytes="768" count-persistent="12" total-bytes="9792" transient-bytes="9024" count-events="294" count-transient="141" count-total="153"/>
+<row category="icu::RuleBasedBreakIterator::BreakCache" persistent-bytes="2688" count-persistent="3" total-bytes="2688" transient-bytes="0" count-events="3" count-transient="0" count-total="3"/>
+<row category="RB::Symbol::Model" persistent-bytes="1280" count-persistent="10" total-bytes="1280" transient-bytes="0" count-events="10" count-transient="0" count-total="10"/>
+<row category="MemoryCredentialStorage" persistent-bytes="128" count-persistent="2" total-bytes="128" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="GlueTubeManager" persistent-bytes="128" count-persistent="1" total-bytes="128" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::RuleBasedBreakIterator" persistent-bytes="1344" count-persistent="3" total-bytes="1344" transient-bytes="0" count-events="3" count-transient="0" count-total="3"/>
+<row category="RetainableTypedDict&lt;__CFDictionary const*, PrivateHTTPCookieStorage*&gt;" persistent-bytes="16" count-persistent="1" total-bytes="16" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="RB::Path::Object" persistent-bytes="480" count-persistent="3" total-bytes="480" transient-bytes="0" count-events="3" count-transient="0" count-total="3"/>
+<row category="MemoryCookies" persistent-bytes="192" count-persistent="6" total-bytes="192" transient-bytes="0" count-events="6" count-transient="0" count-total="6"/>
+<row category="DiskCookieStorage::Journal" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="std::__1::__shared_ptr_pointer&lt;NSObject&lt;OS_nw_context&gt;*, Deleter_NWRelease&lt;NSObject&lt;OS_nw_context&gt;*&gt;, std::__1::allocator&lt;NSObject&lt;OS_nw_context&gt;&gt;&gt;" persistent-bytes="96" count-persistent="3" total-bytes="96" transient-bytes="0" count-events="3" count-transient="0" count-total="3"/>
+<row category="icu::UnifiedCache" persistent-bytes="64" count-persistent="1" total-bytes="64" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="MemoryCookieStorage" persistent-bytes="288" count-persistent="3" total-bytes="288" transient-bytes="0" count-events="3" count-transient="0" count-total="3"/>
+<row category="EmptyCoreSchedulingSet" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="RB::Symbol::Glyph::Shape" persistent-bytes="2976" count-persistent="31" total-bytes="3360" transient-bytes="384" count-events="39" count-transient="4" count-total="35"/>
+<row category="PersistentCredentialStorage" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="CoreLockable" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::SharedObject" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::DecimalFormat" persistent-bytes="320" count-persistent="2" total-bytes="320" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="(anonymous namespace)::CachedCGPathInfo" persistent-bytes="1856" count-persistent="29" total-bytes="2112" transient-bytes="256" count-events="37" count-transient="4" count-total="33"/>
+<row category="__CFURLCacheNode" persistent-bytes="128" count-persistent="1" total-bytes="640" transient-bytes="512" count-events="9" count-transient="4" count-total="5"/>
+<row category="RBPath (anonymous namespace)::make_wrapped_path&lt;RBPathCopyTransformedPath::TransformArgs&gt;(RBPath, RBPathCopyTransformedPath::TransformArgs&amp;&amp;)::Info" persistent-bytes="1040" count-persistent="13" total-bytes="17600" transient-bytes="16560" count-events="427" count-transient="207" count-total="220"/>
+<row category="RB::DisplayList::Contents" persistent-bytes="8512" count-persistent="19" total-bytes="94976" transient-bytes="86464" count-events="405" count-transient="193" count-total="212"/>
+<row category="icu::SharedNumberFormat" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::SharedCalendar" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="TrustExceptionManager" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::SharedDateFormatSymbols" persistent-bytes="1280" count-persistent="1" total-bytes="1280" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::DateFormatSymbols" persistent-bytes="1024" count-persistent="1" total-bytes="1024" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::NumberingSystem" persistent-bytes="96" count-persistent="1" total-bytes="96" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="__CFCachedURLResponse" persistent-bytes="160" count-persistent="1" total-bytes="1760" transient-bytes="1600" count-events="21" count-transient="10" count-total="11"/>
+<row category="icu::number::impl::AdoptingSignumModifierStore" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="HTTPConnectionCacheDictionary" persistent-bytes="48" count-persistent="1" total-bytes="48" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="icu::OlsonTimeZone" persistent-bytes="896" count-persistent="4" total-bytes="896" transient-bytes="0" count-events="4" count-transient="0" count-total="4"/>
+<row category="icu::DecimalFormatSymbols" persistent-bytes="5120" count-persistent="2" total-bytes="5120" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="TKeyLookUpCache&lt;256u&gt;" persistent-bytes="2560" count-persistent="1" total-bytes="2560" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="std::__1::__shared_ptr_emplace&lt;TCharStreamCFAttrString, std::__1::allocator&lt;TCharStreamCFAttrString&gt;&gt;" persistent-bytes="5680" count-persistent="71" total-bytes="36800" transient-bytes="31120" count-events="849" count-transient="389" count-total="460"/>
+<row category="std::__1::__shared_ptr_emplace&lt;_UIRTreeContainerNode&lt;unsigned long&gt;, std::__1::allocator&lt;_UIRTreeContainerNode&lt;unsigned long&gt;&gt;&gt;" persistent-bytes="1728" count-persistent="9" total-bytes="20160" transient-bytes="18432" count-events="201" count-transient="96" count-total="105"/>
+<row category="std::__1::__shared_ptr_emplace&lt;_UIRTreeContainerNode&lt;_UICollectionViewRTreeElement&gt;, std::__1::allocator&lt;_UIRTreeContainerNode&lt;_UICollectionViewRTreeElement&gt;&gt;&gt;" persistent-bytes="1344" count-persistent="7" total-bytes="33024" transient-bytes="31680" count-events="337" count-transient="165" count-total="172"/>
+<row category="TOS2UnicodeRanges" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="CA::Render::KeyValue" persistent-bytes="8192" count-persistent="256" total-bytes="240032" transient-bytes="231840" count-events="14746" count-transient="7245" count-total="7501"/>
+<row category="CA::Render::Vector" persistent-bytes="14016" count-persistent="253" total-bytes="435088" transient-bytes="421072" count-events="18617" count-transient="9182" count-total="9435"/>
+<row category="CA::Display::EmulatorDisplay" persistent-bytes="1536" count-persistent="2" total-bytes="1536" transient-bytes="0" count-events="2" count-transient="0" count-total="2"/>
+<row category="CA::Render::Image" persistent-bytes="17472" count-persistent="91" total-bytes="150144" transient-bytes="132672" count-events="1473" count-transient="691" count-total="782"/>
+<row category="CA::Render::Timing" persistent-bytes="1600" count-persistent="25" total-bytes="295296" transient-bytes="293696" count-events="9203" count-transient="4589" count-total="4614"/>
+<row category="CA::Render::Shmem" persistent-bytes="8384" count-persistent="131" total-bytes="33408" transient-bytes="25024" count-events="913" count-transient="391" count-total="522"/>
+<row category="CA::Render::Array" persistent-bytes="3760" count-persistent="56" total-bytes="229696" transient-bytes="225936" count-events="7180" count-transient="3562" count-total="3618"/>
+<row category="CA::Render::String" persistent-bytes="3456" count-persistent="61" total-bytes="78944" transient-bytes="75488" count-events="2639" count-transient="1289" count-total="1350"/>
+<row category="CA::Render::Filter" persistent-bytes="3840" count-persistent="60" total-bytes="42880" transient-bytes="39040" count-events="1280" count-transient="610" count-total="670"/>
+<row category="CA::Render::PresentationModifier" persistent-bytes="192" count-persistent="4" total-bytes="92784" transient-bytes="92592" count-events="3862" count-transient="1929" count-total="1933"/>
+<row category="CA::Render::Surface" persistent-bytes="896" count-persistent="4" total-bytes="896" transient-bytes="0" count-events="4" count-transient="0" count-total="4"/>
+<row category="NSAutoreleasePool" persistent-bytes="192" count-persistent="4" total-bytes="480" transient-bytes="288" count-events="16" count-transient="6" count-total="10"/>
+<row category="UIPlaceholderColor" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="_NSCachedAttributedString" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="NSSelfExpression" persistent-bytes="32" count-persistent="1" total-bytes="32" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="NSCFTimer" persistent-bytes="16" count-persistent="1" total-bytes="16" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="NSURL" persistent-bytes="80" count-persistent="1" total-bytes="80" transient-bytes="0" count-events="1" count-transient="0" count-total="1"/>
+<row category="VM: Allocation 96,00 KiB" persistent-bytes="0" count-persistent="0" total-bytes="20447232" transient-bytes="20447232" count-events="416" count-transient="208" count-total="208"/>
+<row category="HIDEvent" persistent-bytes="0" count-persistent="0" total-bytes="14000" transient-bytes="14000" count-events="250" count-transient="125" count-total="125"/>
+<row category="__NSArrayM" persistent-bytes="66624" count-persistent="1388" total-bytes="1826736" transient-bytes="1760112" count-events="74726" count-transient="36669" count-total="38057"/>
+<row category="CFNumber" persistent-bytes="4304" count-persistent="132" total-bytes="2775536" transient-bytes="2771232" count-events="173322" count-transient="86595" count-total="86727"/>
+<row category="NSConcreteData" persistent-bytes="1824" count-persistent="57" total-bytes="6528" transient-bytes="4704" count-events="351" count-transient="147" count-total="204"/>
+<row category="BSProtobufSchema" persistent-bytes="720" count-persistent="9" total-bytes="5120" transient-bytes="4400" count-events="119" count-transient="55" count-total="64"/>
+<row category="NSConcreteMutableData" persistent-bytes="912" count-persistent="19" total-bytes="20160" transient-bytes="19248" count-events="821" count-transient="401" count-total="420"/>
+<row category="CFString" persistent-bytes="3072" count-persistent="55" total-bytes="10080" transient-bytes="7008" count-events="307" count-transient="126" count-total="181"/>
+<row category="CFString (immutable)" persistent-bytes="76464" count-persistent="1278" total-bytes="8514240" transient-bytes="8437776" count-events="337266" count-transient="167994" count-total="169272"/>
+<row category="__NSArrayI" persistent-bytes="8416" count-persistent="196" total-bytes="940848" transient-bytes="932432" count-events="38034" count-transient="18919" count-total="19115"/>
+
+</node></trace-query-result>

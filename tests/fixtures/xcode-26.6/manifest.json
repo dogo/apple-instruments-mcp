@@ -1,0 +1,31 @@
+{
+  "xcodebuild_version": "Xcode 26.6\nBuild version 17F113",
+  "xctrace_version": "xctrace version 16.0 (17F113)",
+  "families": {
+    "time_profile": {
+      "source_trace": "time.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 200
+    },
+    "app_launch": {
+      "source_trace": "app-launch.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 200
+    },
+    "allocations": {
+      "source_trace": "allocations.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 200
+    },
+    "leaks": {
+      "source_trace": "leaks.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 29
+    },
+    "network": {
+      "source_trace": "network.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 194
+    }
+  }
+}
