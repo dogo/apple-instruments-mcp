@@ -435,6 +435,9 @@ class PreflightFinding:
 class PreflightReport:
     findings: list[PreflightFinding]
     timings: dict[str, float]
+    # Set for simulator targets: xctrace can't launch system apps there by
+    # bundle id (posix_spawn ENOENT), but launches any app by its .app path.
+    simulator_app_path: str | None = None
 
     @property
     def blockers(self) -> list[PreflightFinding]:
@@ -611,7 +614,7 @@ async def preflight_ios_target(device_id: str, bundle_id: str) -> PreflightRepor
 
     started = loop.time()
     try:
-        await run_command(
+        app_path = await run_command(
             "xcrun",
             "simctl",
             "get_app_container",
@@ -655,7 +658,7 @@ async def preflight_ios_target(device_id: str, bundle_id: str) -> PreflightRepor
             )
         return PreflightReport(findings=findings, timings=timings)
     timings["simctl_get_app_container"] = loop.time() - started
-    return PreflightReport(findings=findings, timings=timings)
+    return PreflightReport(findings=findings, timings=timings, simulator_app_path=app_path.strip() or None)
 
 
 def format_preflight_findings(template: str, target_label: str, findings: list[PreflightFinding]) -> str:

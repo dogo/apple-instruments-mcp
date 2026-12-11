@@ -4,6 +4,7 @@ import os
 import shutil
 import tempfile
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import TypeVar
 
@@ -211,6 +212,8 @@ async def run_analysis(
         preflight_timings = report.timings
         if report.blockers:
             return format_preflight_findings(template, target.label, report.blockers)
+        if report.simulator_app_path:
+            target = replace(target, launch_path=report.simulator_app_path)
 
     if base_dir:
         base_dir.mkdir(parents=True, exist_ok=True)
@@ -365,6 +368,8 @@ async def run_preset_analysis(
         preflight_timings = report.timings
         if report.blockers:
             return format_preflight_findings(preset_label, target.label, report.blockers)
+        if report.simulator_app_path:
+            target = replace(target, launch_path=report.simulator_app_path)
 
     if base_dir:
         base_dir.mkdir(parents=True, exist_ok=True)

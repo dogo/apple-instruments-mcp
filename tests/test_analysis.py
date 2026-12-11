@@ -1995,6 +1995,54 @@ class PreflightIosTargetTests(unittest.TestCase):
             {"xctrace_list_devices", "simctl_list_devices", "simctl_get_app_container"},
         )
 
+    def test_simulator_preflight_reports_the_app_path(self) -> None:
+        async def fake(*args, **kwargs):  # noqa: ARG001
+            if _is_xctrace_probe(args):
+                return ""
+            if _is_simctl_list(args):
+                return json.dumps({"devices": {"r": [{"udid": "SIM-123", "state": "Booted"}]}})
+            return "/Sim/Applications/Preferences.app\n"
+
+        with self._patch_run(fake):
+            report = asyncio.run(preflight_ios_target("SIM-123", "com.apple.Preferences"))
+
+        self.assertEqual(report.simulator_app_path, "/Sim/Applications/Preferences.app")
+
+    def test_recordings_launch_simulator_apps_by_path(self) -> None:
+        # xctrace 27.2 can't resolve system-app bundle ids on a simulator
+        # (posix_spawn ENOENT) but launches any app by its .app path.
+        from apple_instruments_mcp.analysis import orchestrator as orch_module
+
+        report = PreflightReport(findings=[], timings={}, simulator_app_path="/Sim/Applications/Preferences.app")
+        recorded: list[RecordingTarget] = []
+
+        async def fake_preflight(device_id, bundle_id):  # noqa: ARG001
+            return report
+
+        async def fake_record(template, target, time_limit_seconds, output_path, *, instruments=()):  # noqa: ARG001
+            recorded.append(target)
+            raise RuntimeError("stop after capturing the target")
+
+        target = RecordingTarget.build(bundle_id="com.apple.Preferences", device_id="SIM-123", launch_args="-x 1")
+        with (
+            mock.patch.object(orch_module, "preflight_ios_target", side_effect=fake_preflight),
+            mock.patch.object(orch_module, "record_trace", side_effect=fake_record),
+        ):
+            asyncio.run(
+                orch_module.run_analysis(
+                    "Time Profiler", target, 5, parse_time_profiler, str, "time profiler", has_time_profiler_evidence
+                )
+            )
+            asyncio.run(orch_module.run_preset_analysis("cpu", target, 5))
+
+        self.assertEqual(len(recorded), 2)
+        for used in recorded:
+            self.assertEqual(
+                used.xctrace_args(),
+                ["--device", "SIM-123", "--launch", "--", "/Sim/Applications/Preferences.app", "-x", "1"],
+            )
+            self.assertEqual(used.label, "com.apple.Preferences")
+
     def test_blocks_when_app_not_installed(self) -> None:
         async def fake(*args, **kwargs):  # noqa: ARG001
             if _is_xctrace_probe(args):
