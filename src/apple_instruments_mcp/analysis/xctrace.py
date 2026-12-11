@@ -199,10 +199,26 @@ def _is_wedge_error(message: str) -> bool:
     return any(marker in lowered for marker in _WEDGE_ERROR_MARKERS)
 
 
+def _has_nonempty_file(path: Path) -> bool:
+    try:
+        if path.is_file():
+            return path.stat().st_size > 0
+        if path.is_dir():
+            return any(
+                child.is_file() and child.stat().st_size > 0
+                for child in path.rglob("*")
+            )
+    except OSError:
+        return False
+    return False
+
+
 def _trace_bundle_finalized(trace_path: Path) -> bool:
-    """A `.trace` bundle is finalized when its `Trace*.run/` holds artifacts
-    other than the boilerplate `RunIssues.storedata`. Empty or RunIssues-only
-    bundles are the signature of a wedged or aborted recording.
+    """A `.trace` bundle is finalized when it contains non-empty recording
+    payload: either a non-boilerplate artifact in `Trace*.run/` (Allocations /
+    Leaks `.oa` files), CoreSpace store data in `corespace/run*/core/stores/`
+    (Time Profiler, App Launch, Network), or `instrument_data/*/run_data/*.run.zip`.
+    Empty or `RunIssues.storedata`-only bundles indicate a wedged or aborted run.
     """
     if not trace_path.is_dir():
         return False
@@ -210,9 +226,15 @@ def _trace_bundle_finalized(trace_path: Path) -> bool:
         if not run_dir.is_dir():
             continue
         for entry in run_dir.iterdir():
-            if entry.name != "RunIssues.storedata":
+            if entry.name != "RunIssues.storedata" and _has_nonempty_file(entry):
                 return True
-    return False
+    for stores_dir in trace_path.glob("corespace/run*/core/stores"):
+        if _has_nonempty_file(stores_dir):
+            return True
+    return any(
+        _has_nonempty_file(run_zip)
+        for run_zip in trace_path.glob("instrument_data/*/run_data/*.run.zip")
+    )
 
 
 async def record_trace(

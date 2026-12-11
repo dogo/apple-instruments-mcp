@@ -1797,6 +1797,37 @@ class TraceBundleFinalizedTests(unittest.TestCase):
             trace.mkdir()
             self.assertFalse(_trace_bundle_finalized(trace))
 
+    def test_corespace_store_bundle_is_finalized_even_with_run_issues_only_in_run_dir(self) -> None:
+        # Real Time Profiler, App Launch, and Network traces leave only
+        # RunIssues.storedata in Trace1.run/ and write sample payload into
+        # corespace/run1/core/stores/.
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "time.trace"
+            _seed_wedged_trace(trace)
+            store_dir = trace / "corespace" / "run1" / "core" / "stores" / "indexed-store-0"
+            store_dir.mkdir(parents=True)
+            (store_dir / "bulkstore").write_bytes(b"payload")
+            self.assertTrue(_trace_bundle_finalized(trace))
+
+    def test_instrument_run_zip_bundle_is_finalized(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "network.trace"
+            _seed_wedged_trace(trace)
+            run_data = trace / "instrument_data" / "UUID-1" / "run_data"
+            run_data.mkdir(parents=True)
+            (run_data / "1.run.zip").write_bytes(b"PK\x03\x04")
+            self.assertTrue(_trace_bundle_finalized(trace))
+
+    def test_zero_byte_payload_files_are_not_finalized(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            trace = Path(tmp) / "empty-payload.trace"
+            _seed_wedged_trace(trace)
+            store_dir = trace / "corespace" / "run1" / "core" / "stores" / "indexed-store-0"
+            store_dir.mkdir(parents=True)
+            (store_dir / "bulkstore").write_bytes(b"")
+            (trace / "Trace1.run" / "empty.oa").write_bytes(b"")
+            self.assertFalse(_trace_bundle_finalized(trace))
+
 
 class RecordTraceOwnershipTests(unittest.TestCase):
     def test_record_trace_only_runs_its_owned_watchdog_process(self) -> None:
