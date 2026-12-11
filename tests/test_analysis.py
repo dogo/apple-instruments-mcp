@@ -141,6 +141,29 @@ def _launch_fixture() -> str:
 </trace-query-result>"""
 
 
+from apple_instruments_mcp.analysis.xcode import toolchain_for  # noqa: E402
+
+# Hand-written fixtures in this file use the xctrace 26.x export shape; tests
+# for another shape pin their toolchain explicitly. Never depend on the host's xcrun.
+XCTRACE_26 = toolchain_for("xctrace version 26.5 (17F42)")
+XCTRACE_27 = toolchain_for("xctrace version 27.2 (27B52)")
+_toolchain_patch = mock.patch("apple_instruments_mcp.analysis.xml_helpers.detected_toolchain", return_value=XCTRACE_26)
+
+
+def setUpModule() -> None:
+    _toolchain_patch.start()
+
+
+def tearDownModule() -> None:
+    _toolchain_patch.stop()
+
+
+def use_toolchain(toolchain):
+    return mock.patch(
+        "apple_instruments_mcp.analysis.xml_helpers.detected_toolchain", new=mock.Mock(return_value=toolchain)
+    )
+
+
 def _time_profile_single_sample(symbol: str, weight_ns: int) -> str:
     return f"""<?xml version="1.0"?>
 <trace-query-result>
@@ -1254,6 +1277,7 @@ class Xcode27TimeProfileShapeTests(unittest.TestCase):
         "</node></trace-query-result>"
     )
 
+    @use_toolchain(XCTRACE_27)
     def test_frames_directly_under_tagged_backtrace_are_parsed(self) -> None:
         from apple_instruments_mcp.analysis.xml_helpers import parse_time_profile_samples
 
@@ -1266,6 +1290,42 @@ class Xcode27TimeProfileShapeTests(unittest.TestCase):
         analysis = parse_time_profiler(self.XML)
         self.assertEqual(analysis.hot_methods[0].symbol, "Work.run")
         self.assertEqual(analysis.hot_methods[0].self_time_ms, 80)
+
+
+class XcodeAdapterSelectionTests(unittest.TestCase):
+    def test_selects_adapter_by_detected_xctrace_version(self) -> None:
+        cases = {
+            "xctrace version 26.5 (17F42)": ("xcode26", (26, 5), True),
+            "xctrace version 27.2 (27B52)": ("xcode27", (27, 2), True),
+            "xctrace version 28.1 (28A1)": ("xcode27", (28, 1), False),  # newer: latest adapter, flagged untested
+            "xctrace version 25.4 (25E1)": ("xcode26", (25, 4), False),  # older: oldest adapter, flagged untested
+            "xcrun: error: unable to find utility": ("xcode27", None, False),
+        }
+        for text, (name, version, tested) in cases.items():
+            toolchain = toolchain_for(text)
+            self.assertEqual((toolchain.adapter.name, toolchain.version, toolchain.tested), (name, version, tested), text)
+
+    def test_detection_survives_missing_xcrun(self) -> None:
+        from apple_instruments_mcp.analysis import xcode
+
+        xcode.detected_toolchain.cache_clear()
+        try:
+            with mock.patch.object(xcode.subprocess, "run", side_effect=FileNotFoundError("xcrun")):
+                toolchain = xcode.detected_toolchain()
+        finally:
+            xcode.detected_toolchain.cache_clear()
+        self.assertIsNone(toolchain.version)
+        self.assertEqual(toolchain.adapter.name, "xcode27")
+
+    def test_adapters_are_strict_about_their_export_shape(self) -> None:
+        from apple_instruments_mcp.analysis.xml_helpers import parse_time_profile_samples
+
+        shape_26 = _time_profile_single_sample("Work.run", weight_ns=50_000_000)
+        shape_27 = Xcode27TimeProfileShapeTests.XML
+        self.assertEqual(len(parse_time_profile_samples(shape_26, adapter=XCTRACE_26.adapter)[0]), 1)
+        self.assertEqual(len(parse_time_profile_samples(shape_27, adapter=XCTRACE_27.adapter)[0]), 2)
+        self.assertEqual(parse_time_profile_samples(shape_26, adapter=XCTRACE_27.adapter)[0], [])
+        self.assertEqual(parse_time_profile_samples(shape_27, adapter=XCTRACE_26.adapter)[0], [])
 
 
 class TimeProfileScopeAndHangsTests(unittest.TestCase):
@@ -1622,6 +1682,7 @@ class RecordingTargetValidationTests(unittest.TestCase):
         self.assertIn("Invalid target:", both_targets)
         self.assertIn("Invalid target:", bad_args)
 
+    @use_toolchain(XCTRACE_27)
     def test_compare_cpu_traces_supports_scope_user_binaries_and_dsym(self) -> None:
         from apple_instruments_mcp import server
         from apple_instruments_mcp.analysis import orchestrator

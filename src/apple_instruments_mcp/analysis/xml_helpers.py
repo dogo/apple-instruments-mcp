@@ -8,6 +8,7 @@ from apple_instruments_mcp.analysis.models import (
     SampleFrame,
     TimeProfileSample,
 )
+from apple_instruments_mcp.analysis.xcode import XcodeAdapter, detected_toolchain
 
 _MAIN_THREAD_HINTS = ("main thread", "com.apple.main-thread")
 
@@ -132,6 +133,8 @@ def _sample_time_ns(row: ET.Element, id_map: dict[str, ET.Element]) -> int | Non
 
 def parse_time_profile_samples(
     xml_content: str,
+    *,
+    adapter: XcodeAdapter | None = None,
 ) -> tuple[list[TimeProfileSample], float]:
     """Parse xctrace's time-profile export into per-sample records.
 
@@ -147,6 +150,7 @@ def parse_time_profile_samples(
     except ET.ParseError:
         return [], 0.0
 
+    adapter = adapter or detected_toolchain().adapter
     id_map = _build_id_map(root)
     samples: list[TimeProfileSample] = []
     total_duration_ns = 0
@@ -172,16 +176,14 @@ def parse_time_profile_samples(
         if weight <= 0:
             continue
 
-        tagged_resolved = _resolve(backtrace_elem, id_map)
-        backtrace_inner = tagged_resolved.find("backtrace")
-        # Xcode 27 exports put <frame>s directly under <tagged-backtrace>;
-        # earlier exports wrapped them in <backtrace>.
-        backtrace_inner = (
-            _resolve(backtrace_inner, id_map) if backtrace_inner is not None else tagged_resolved
+        frames_parent = adapter.frame_container(
+            _resolve(backtrace_elem, id_map), lambda elem: _resolve(elem, id_map)
         )
+        if frames_parent is None:
+            continue
 
         sample_frames: list[SampleFrame] = []
-        for frame_elem in backtrace_inner.findall("frame"):
+        for frame_elem in frames_parent.findall("frame"):
             frame_resolved = _resolve(frame_elem, id_map)
             name = frame_resolved.get("name")
             if not name or name == "<deduplicated_symbol>":
