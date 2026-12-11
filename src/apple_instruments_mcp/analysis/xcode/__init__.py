@@ -1,7 +1,7 @@
 """Runtime selection of the xctrace export-format adapter.
 
 To support a new Xcode: capture real export fixtures under
-`tests/fixtures/xctrace-<version>/`, add `vNN.py` with an `XcodeAdapter`
+`tests/fixtures/xcode-<version>/` (scripts/capture_xctrace_fixtures.py), add `vNN.py` with an `XcodeAdapter`
 subclass, and append it to `ADAPTERS`.
 """
 

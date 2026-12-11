@@ -11,7 +11,7 @@ class XcodeAdapter:
 
     The format depends on the xctrace that *exports* the trace, not the one that
     recorded it. Add a subclass only for a difference proven by a real export
-    fixture under `tests/fixtures/xctrace-<version>/`.
+    fixture under `tests/fixtures/xcode-<version>/`.
     """
 
     name: str
