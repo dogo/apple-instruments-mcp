@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -2118,6 +2119,175 @@ class WatchdogLoopTests(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 await task
             self.assertIn("template not found", str(ctx.exception))
+
+        asyncio.run(driver())
+
+
+class SubprocessSafetyTests(unittest.TestCase):
+    def test_list_helpers_and_export_xml_pass_default_timeouts(self) -> None:
+        recorded_timeouts: list[tuple[tuple[str, ...], float | None]] = []
+
+        async def fake_run(*args: str, timeout: float | None = None) -> str:
+            recorded_timeouts.append((args, timeout))
+            return ""
+
+        with mock.patch.object(xctrace_module, "run_command", side_effect=fake_run):
+            asyncio.run(xctrace_module.list_devices())
+            asyncio.run(xctrace_module.list_templates())
+            asyncio.run(xctrace_module.list_instruments())
+            asyncio.run(
+                xctrace_module.export_xml(Path("/tmp/in.trace"), Path("/tmp/out.xml"), toc=True)
+            )
+
+        self.assertEqual(len(recorded_timeouts), 4)
+        for args, timeout in recorded_timeouts:
+            self.assertIsNotNone(timeout, f"Missing default timeout for {args}")
+            assert timeout is not None
+            self.assertGreater(timeout, 0)
+
+    def test_run_command_kills_subprocess_on_cancellation(self) -> None:
+        spawned: list[asyncio.subprocess.Process] = []
+        real_exec = asyncio.create_subprocess_exec
+
+        async def tracking_exec(*args, **kwargs):
+            proc = await real_exec(*args, **kwargs)
+            spawned.append(proc)
+            return proc
+
+        async def driver() -> None:
+            with mock.patch.object(asyncio, "create_subprocess_exec", side_effect=tracking_exec):
+                task = asyncio.create_task(
+                    xctrace_module.run_command(sys.executable, "-c", "import time; time.sleep(30)")
+                )
+                for _ in range(50):
+                    if spawned:
+                        break
+                    await asyncio.sleep(0.02)
+                self.assertEqual(len(spawned), 1)
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+
+                proc = spawned[0]
+                try:
+                    self.assertIsNotNone(
+                        proc.returncode,
+                        "Subprocess was left running after run_command was cancelled.",
+                    )
+                finally:
+                    if proc.returncode is None:
+                        proc.kill()
+                        await proc.wait()
+
+        asyncio.run(driver())
+
+    def test_watchdog_kills_subprocess_on_cancellation(self) -> None:
+        spawned: list[asyncio.subprocess.Process] = []
+        real_exec = asyncio.create_subprocess_exec
+
+        async def tracking_exec(*args, **kwargs):
+            proc = await real_exec(*args, **kwargs)
+            spawned.append(proc)
+            return proc
+
+        async def driver() -> None:
+            with mock.patch.object(asyncio, "create_subprocess_exec", side_effect=tracking_exec):
+                task = asyncio.create_task(
+                    xctrace_module._run_record_with_watchdog(
+                        [
+                            sys.executable,
+                            "-c",
+                            "import time; print('Starting recording', flush=True); time.sleep(30)",
+                        ],
+                        time_limit_seconds=10,
+                        startup_timeout=5.0,
+                        teardown_grace=5.0,
+                        poll_interval=0.05,
+                    )
+                )
+                for _ in range(50):
+                    if spawned:
+                        break
+                    await asyncio.sleep(0.02)
+                self.assertEqual(len(spawned), 1)
+                await asyncio.sleep(0.15)
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+
+                proc = spawned[0]
+                try:
+                    self.assertIsNotNone(
+                        proc.returncode,
+                        "Subprocess was left running after _run_record_with_watchdog was cancelled.",
+                    )
+                finally:
+                    if proc.returncode is None:
+                        proc.kill()
+                        await proc.wait()
+
+        asyncio.run(driver())
+
+    def test_watchdog_handles_lines_over_64kib_without_hanging(self) -> None:
+        script = (
+            "import sys; "
+            "sys.stdout.write('Starting recording\\n'); "
+            "sys.stdout.write('x' * 100000 + '\\n'); "
+            "sys.stdout.write('y' * 200000 + '\\n'); "
+            "sys.stdout.flush()"
+        )
+
+        async def driver() -> None:
+            await asyncio.wait_for(
+                xctrace_module._run_record_with_watchdog(
+                    [sys.executable, "-c", script],
+                    time_limit_seconds=2,
+                    startup_timeout=3.0,
+                    teardown_grace=2.0,
+                    poll_interval=0.05,
+                ),
+                timeout=4.0,
+            )
+
+        asyncio.run(driver())
+
+    def test_symbolicate_run_capturing_kills_subprocess_on_cancellation(self) -> None:
+        from apple_instruments_mcp.analysis import symbolicate as sym_module
+
+        spawned: list[asyncio.subprocess.Process] = []
+        real_exec = asyncio.create_subprocess_exec
+
+        async def tracking_exec(*args, **kwargs):
+            proc = await real_exec(*args, **kwargs)
+            spawned.append(proc)
+            return proc
+
+        async def driver() -> None:
+            with mock.patch.object(asyncio, "create_subprocess_exec", side_effect=tracking_exec):
+                task = asyncio.create_task(
+                    sym_module._run_capturing(
+                        sys.executable, "-c", "import time; time.sleep(30)", timeout=30.0
+                    )
+                )
+                for _ in range(50):
+                    if spawned:
+                        break
+                    await asyncio.sleep(0.02)
+                self.assertEqual(len(spawned), 1)
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):
+                    await task
+
+                proc = spawned[0]
+                try:
+                    self.assertIsNotNone(
+                        proc.returncode,
+                        "Subprocess was left running after _run_capturing was cancelled.",
+                    )
+                finally:
+                    if proc.returncode is None:
+                        proc.kill()
+                        await proc.wait()
 
         asyncio.run(driver())
 

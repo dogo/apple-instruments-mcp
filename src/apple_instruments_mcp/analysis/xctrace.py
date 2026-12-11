@@ -14,6 +14,8 @@ from pathlib import Path
 from apple_instruments_mcp.analysis.targets import RecordingTarget
 
 PREFLIGHT_TIMEOUT_SECONDS = 5.0
+LIST_TIMEOUT_SECONDS = 15.0
+EXPORT_TIMEOUT_SECONDS = 120.0
 RECORD_STARTUP_TIMEOUT_SECONDS = 15.0
 RECORD_TEARDOWN_GRACE_SECONDS = 15.0
 RECORD_POLL_INTERVAL_SECONDS = 0.5
@@ -60,9 +62,11 @@ async def run_command(*args: str, timeout: float | None = None) -> str:
     try:
         stdout, _ = await asyncio.wait_for(process.communicate(), timeout=timeout)
     except TimeoutError:
-        process.kill()
-        await process.wait()
+        await _terminate(process)
         raise RuntimeError(f"Command timed out: {' '.join(args)}") from None
+    except BaseException:
+        await _terminate(process)
+        raise
 
     output = stdout.decode("utf-8", errors="replace")
     if process.returncode != 0:
@@ -70,16 +74,16 @@ async def run_command(*args: str, timeout: float | None = None) -> str:
     return output
 
 
-async def list_devices() -> str:
-    return await run_command("xcrun", "xctrace", "list", "devices")
+async def list_devices(*, timeout: float | None = LIST_TIMEOUT_SECONDS) -> str:
+    return await run_command("xcrun", "xctrace", "list", "devices", timeout=timeout)
 
 
-async def list_templates() -> str:
-    return await run_command("xcrun", "xctrace", "list", "templates")
+async def list_templates(*, timeout: float | None = LIST_TIMEOUT_SECONDS) -> str:
+    return await run_command("xcrun", "xctrace", "list", "templates", timeout=timeout)
 
 
-async def list_instruments() -> str:
-    return await run_command("xcrun", "xctrace", "list", "instruments")
+async def list_instruments(*, timeout: float | None = LIST_TIMEOUT_SECONDS) -> str:
+    return await run_command("xcrun", "xctrace", "list", "instruments", timeout=timeout)
 
 
 def count_xctrace_listing_items(output: str) -> int:
@@ -320,22 +324,42 @@ async def _watchdog_loop(
     loop = asyncio.get_running_loop()
     spawned_at = loop.time()
 
-    async def read_lines() -> None:
+    def _handle_line(chunk: bytes) -> None:
         nonlocal started, started_at, tap_wedge_line
-        while True:
-            chunk = await stdout.readline()
-            if not chunk:
-                return
-            text = chunk.decode("utf-8", errors="replace")
-            lines.append(text)
-            lowered = text.lower()
-            if not started and RECORD_STARTED_MARKER in text.lower():
-                started = True
-                started_at = loop.time()
-            if tap_wedge_line is None and any(
-                marker in lowered for marker in _TAP_WEDGE_OUTPUT_MARKERS
-            ):
-                tap_wedge_line = text.strip()
+        text = chunk.decode("utf-8", errors="replace")
+        lines.append(text)
+        lowered = text.lower()
+        if not started and RECORD_STARTED_MARKER in lowered:
+            started = True
+            started_at = loop.time()
+        if tap_wedge_line is None and any(
+            marker in lowered for marker in _TAP_WEDGE_OUTPUT_MARKERS
+        ):
+            tap_wedge_line = text.strip()
+
+    async def read_lines() -> None:
+        if hasattr(stdout, "read"):
+            buf = bytearray()
+            while True:
+                data = await stdout.read(65536)
+                if not data:
+                    if buf:
+                        _handle_line(bytes(buf))
+                    return
+                buf.extend(data)
+                while True:
+                    nl = buf.find(b"\n")
+                    if nl == -1:
+                        break
+                    line = bytes(buf[: nl + 1])
+                    del buf[: nl + 1]
+                    _handle_line(line)
+        else:
+            while True:
+                chunk = await stdout.readline()
+                if not chunk:
+                    return
+                _handle_line(chunk)
 
     reader = asyncio.create_task(read_lines())
     try:
@@ -368,7 +392,19 @@ async def _watchdog_loop(
                     f"xctrace did not begin recording within {int(startup_timeout)}s "
                     "(never reported `Starting recording`)."
                 )
-        await process.wait()
+        await reader
+        try:
+            await asyncio.wait_for(process.wait(), timeout=teardown_grace)
+        except TimeoutError:
+            last = next(
+                (line.strip() for line in reversed(lines) if line.strip()),
+                "(no further output)",
+            )
+            await _terminate(process)
+            raise RuntimeError(
+                f"xctrace closed output but did not exit within {int(teardown_grace)}s grace. "
+                f"Last output: {last}"
+            ) from None
         if process.returncode != 0:
             output = "".join(lines).strip()
             raise RuntimeError(
@@ -379,6 +415,8 @@ async def _watchdog_loop(
             reader.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await reader
+        if process.returncode is None:
+            await _terminate(process)
 
 
 @dataclass(frozen=True)
@@ -631,6 +669,7 @@ async def export_xml(
     *,
     xpath: str | None = None,
     toc: bool = False,
+    timeout: float | None = EXPORT_TIMEOUT_SECONDS,
 ) -> None:
     if not xpath and not toc:
         raise ValueError("export_xml requires either xpath or toc=True")
@@ -647,4 +686,4 @@ async def export_xml(
         args.extend(["--xpath", xpath])
     else:
         args.append("--toc")
-    await run_command(*args)
+    await run_command(*args, timeout=timeout)

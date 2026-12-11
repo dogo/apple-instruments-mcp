@@ -84,6 +84,11 @@ async def _run_capturing(*args: str, timeout: float) -> tuple[int, str]:
         process.kill()
         await process.wait()
         return -1, ""
+    except BaseException:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+        raise
     rc = process.returncode if process.returncode is not None else 0
     return rc, stdout.decode("utf-8", errors="replace")
 
