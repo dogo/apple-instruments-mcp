@@ -1293,6 +1293,34 @@ class Xcode27TimeProfileShapeTests(unittest.TestCase):
         self.assertEqual(analysis.hot_methods[0].self_time_ms, 80)
 
 
+class RealExportFixtureTests(unittest.TestCase):
+    """Every parser must recognize every captured xctrace version's real exports
+    (tests/fixtures/xctrace-<version>/, written by scripts/capture_xctrace_fixtures.py)."""
+
+    FIXTURES = Path(__file__).parent / "fixtures"
+
+    def test_every_parser_reads_every_captured_xctrace_version(self) -> None:
+        versions = sorted(self.FIXTURES.glob("xctrace-*/manifest.json"))
+        self.assertTrue(versions, "no captured fixtures found")
+        checks = {
+            "time_profile": (has_time_profiler_evidence, lambda x: parse_time_profiler(x).total_duration_ms),
+            "app_launch": (has_launch_evidence, lambda x: parse_app_launch(x, "app").total_launch_ms),
+            "allocations": (has_allocations_evidence, lambda x: len(parse_allocations(x).top_allocations)),
+            "leaks": (has_leaks_evidence, lambda x: len(parse_leaks(x).leaks)),
+            "network": (has_network_evidence, lambda x: parse_network(x).total_requests),
+        }
+        for manifest_path in versions:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            with use_toolchain(toolchain_for(manifest["xctrace_version"])):
+                for family, (evidence, measure) in checks.items():
+                    with self.subTest(version=manifest_path.parent.name, family=family):
+                        xml = (manifest_path.parent / f"{family}.xml").read_text(encoding="utf-8")
+                        found = evidence(xml)
+                        self.assertTrue(found)
+                        self.assertGreater(measure(xml), 0)
+                        self.assertEqual(assess_xml_quality(xml, found, family).confidence, "high")
+
+
 class XcodeAdapterSelectionTests(unittest.TestCase):
     def test_selects_adapter_by_detected_xctrace_version(self) -> None:
         cases = {

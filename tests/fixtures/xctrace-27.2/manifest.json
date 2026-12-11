@@ -1,0 +1,30 @@
+{
+  "xctrace_version": "xctrace version 27.2 (27B52)",
+  "families": {
+    "time_profile": {
+      "source_trace": "time.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 200
+    },
+    "app_launch": {
+      "source_trace": "app-launch.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 200
+    },
+    "allocations": {
+      "source_trace": "allocations.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 200
+    },
+    "leaks": {
+      "source_trace": "leaks.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 29
+    },
+    "network": {
+      "source_trace": "network.trace",
+      "recorded_with": "26.5 (17F42)",
+      "rows": 194
+    }
+  }
+}
