@@ -41,3 +41,6 @@ htmlcov/
 *.xctrace
 *.trace
 instruments-mcp-*/
+
+# Added by code-review-graph
+.code-review-graph/
