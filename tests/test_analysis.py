@@ -1238,6 +1238,36 @@ def _enriched_time_profile_fixture() -> str:
 </trace-query-result>"""
 
 
+class Xcode27TimeProfileShapeTests(unittest.TestCase):
+    # Shape copied from a real Xcode 27.2 export: <frame>s sit directly under
+    # <tagged-backtrace>, with no <backtrace> wrapper.
+    XML = (
+        '<?xml version="1.0"?><trace-query-result><node><schema name="time-profile"/>'
+        '<row><sample-time id="1" fmt="00:00.438">438320208</sample-time>'
+        '<thread id="2" fmt="Main Thread (0x88991c) (SpringBoard, pid: 44001)"><tid id="3">8952092</tid></thread>'
+        '<thread-state id="8" fmt="Running">Running</thread-state><weight id="9" fmt="40.00 ms">40000000</weight>'
+        '<tagged-backtrace id="10"><frame id="11" name="Work.run" addr="0x1c599d821">'
+        '<binary id="12" name="UIKitCore" UUID="DCD2FE69-E811-31F4-A724-F7F1A047154C" arch="arm64" load-addr="0x1c5000000"/>'
+        '</frame><frame id="13" name="main" addr="0x100"><binary ref="12"/></frame></tagged-backtrace></row>'
+        '<row><sample-time id="20" fmt="00:00.500">500000000</sample-time><thread ref="2"/>'
+        '<thread-state ref="8"/><weight ref="9"/><tagged-backtrace ref="10"/></row>'
+        "</node></trace-query-result>"
+    )
+
+    def test_frames_directly_under_tagged_backtrace_are_parsed(self) -> None:
+        from apple_instruments_mcp.analysis.xml_helpers import parse_time_profile_samples
+
+        samples, total_ms = parse_time_profile_samples(self.XML)
+
+        self.assertEqual(len(samples), 2)
+        self.assertEqual(total_ms, 80)
+        self.assertEqual([f.symbol for f in samples[0].frames], ["Work.run", "main"])
+        self.assertEqual(samples[0].frames[0].binary, "UIKitCore")
+        analysis = parse_time_profiler(self.XML)
+        self.assertEqual(analysis.hot_methods[0].symbol, "Work.run")
+        self.assertEqual(analysis.hot_methods[0].self_time_ms, 80)
+
+
 class TimeProfileScopeAndHangsTests(unittest.TestCase):
     def test_real_xctrace_sample_time_and_thread_fmt_are_parsed(self) -> None:
         xml = """<?xml version="1.0"?>

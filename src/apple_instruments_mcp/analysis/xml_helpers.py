@@ -174,9 +174,11 @@ def parse_time_profile_samples(
 
         tagged_resolved = _resolve(backtrace_elem, id_map)
         backtrace_inner = tagged_resolved.find("backtrace")
-        if backtrace_inner is None:
-            continue
-        backtrace_inner = _resolve(backtrace_inner, id_map)
+        # Xcode 27 exports put <frame>s directly under <tagged-backtrace>;
+        # earlier exports wrapped them in <backtrace>.
+        backtrace_inner = (
+            _resolve(backtrace_inner, id_map) if backtrace_inner is not None else tagged_resolved
+        )
 
         sample_frames: list[SampleFrame] = []
         for frame_elem in backtrace_inner.findall("frame"):
